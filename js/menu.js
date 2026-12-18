@@ -1,0 +1,341 @@
+/**
+ * Hotel Savoy — Interactive Menu Card Renderer, Filter & Sticky Tab Spy
+ * Reads from window.SAVOY_MENU_CATEGORIES and window.SAVOY_MENU_ITEMS.
+ */
+(function () {
+  'use strict';
+
+  const categories = window.SAVOY_MENU_CATEGORIES || [];
+  const items = window.SAVOY_MENU_ITEMS || [];
+  const config = window.SAVOY_MENU_CONFIG || {
+    whatsappNumber: '919137611233'
+  };
+
+  const sectionsContainer = document.getElementById('menu-sections');
+  const tabsContainer = document.getElementById('menu-category-tabs');
+  const searchInput = document.getElementById('menu-search');
+  const clearSearchBtn = document.getElementById('menu-search-clear');
+  const dietButtons = Array.from(document.querySelectorAll('[data-diet-filter]'));
+  const resultCountEl = document.getElementById('menu-results-count');
+  const emptyStateEl = document.getElementById('menu-empty-state');
+  const resetFilterBtn = document.getElementById('menu-reset-filters');
+
+  if (!sectionsContainer || !categories.length || !items.length) return;
+
+  let activeDiet = 'all';
+  let searchTerm = '';
+
+  const PRICE_LABELS = {
+    H: 'Half (H)',
+    F: 'Full (F)',
+    P: 'Plain (P)',
+    B: 'Butter (B)'
+  };
+
+  const WHATSAPP_ICON =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4.01.57.01.18.01.43-.07.67.51.25.6.84 2.05.91 2.2.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.45 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.16 1.41z"/></svg>';
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderPriceHtml(price) {
+    if (typeof price === 'number') {
+      return `<span class="menu-price-single">&#8377;${price}</span>`;
+    }
+    if (price && typeof price === 'object') {
+      const chips = Object.entries(price).map(([key, val]) => {
+        const label = PRICE_LABELS[key] || key;
+        return `<span class="menu-price-chip"><span class="menu-price-label">${escapeHtml(label)}</span> <strong>&#8377;${val}</strong></span>`;
+      });
+      return `<div class="menu-price-dual">${chips.join('')}</div>`;
+    }
+    return `<span class="menu-price-note">${escapeHtml(price || 'Counter Rate')}</span>`;
+  }
+
+  function buildWhatsAppOrderUrl(dishName) {
+    const text = `Hi Hotel Savoy, I want to order ${dishName}`;
+    return `https://wa.me/${config.whatsappNumber}?text=${encodeURIComponent(text)}`;
+  }
+
+  function getCategoryTabDiet(cat, catItems) {
+    if (activeDiet === 'veg') return 'veg';
+    if (activeDiet === 'non-veg') return 'non-veg';
+    const hasVeg = catItems && catItems.some((item) => item.veg);
+    const hasNonVeg = catItems && catItems.some((item) => !item.veg);
+    if (hasVeg && !hasNonVeg) return 'veg';
+    if (hasNonVeg && !hasVeg) return 'non-veg';
+    return cat.diet || 'mixed';
+  }
+
+  function buildCategoryTabs(itemsByCategory) {
+    if (!tabsContainer) return;
+    const html = categories
+      .filter((cat) => itemsByCategory.has(cat.id))
+      .map((cat, idx) => {
+        const activeClass = idx === 0 ? ' is-active' : '';
+        const tabDiet = getCategoryTabDiet(cat, itemsByCategory.get(cat.id));
+        return `<a href="#cat-${escapeHtml(cat.id)}" class="menu-cat-tab${activeClass}" data-cat-tab="${escapeHtml(cat.id)}" data-tab-diet="${escapeHtml(tabDiet)}">${escapeHtml(cat.title)}</a>`;
+      })
+      .join('');
+    tabsContainer.innerHTML = html;
+  }
+
+  function renderMenu() {
+    const query = searchTerm.trim().toLowerCase();
+    const filteredItems = items.filter((item) => {
+      const matchesDiet =
+        activeDiet === 'all' ||
+        (activeDiet === 'veg' && item.veg) ||
+        (activeDiet === 'non-veg' && !item.veg);
+      if (!matchesDiet) return false;
+
+      if (!query) return true;
+      const catObj = categories.find((c) => c.id === item.category);
+      const haystack = `${item.name} ${item.subGroup || ''} ${catObj ? catObj.title : ''}`.toLowerCase();
+      return haystack.includes(query);
+    });
+
+    if (resultCountEl) {
+      resultCountEl.textContent = `Showing ${filteredItems.length} of ${items.length} dishes`;
+    }
+    if (clearSearchBtn) {
+      clearSearchBtn.hidden = query.length === 0;
+    }
+
+    const itemsByCategory = new Map();
+    filteredItems.forEach((item) => {
+      if (!itemsByCategory.has(item.category)) {
+        itemsByCategory.set(item.category, []);
+      }
+      itemsByCategory.get(item.category).push(item);
+    });
+
+    buildCategoryTabs(itemsByCategory);
+
+    if (filteredItems.length === 0) {
+      sectionsContainer.innerHTML = '';
+      if (emptyStateEl) emptyStateEl.hidden = false;
+      return;
+    }
+    if (emptyStateEl) emptyStateEl.hidden = true;
+
+    const sectionMarkup = categories
+      .filter((cat) => itemsByCategory.has(cat.id))
+      .map((cat) => {
+        const catItems = itemsByCategory.get(cat.id);
+
+        const rowsHtml = catItems
+          .map((item) => {
+            const dotClass = item.veg ? 'diet-dot--veg' : 'diet-dot--nonveg';
+            const dotLabel = item.veg ? 'Veg' : 'Non-Veg';
+            const specialBadge = item.special
+              ? `<span class="chefs-special-badge">&#9733; Chef's Special</span>`
+              : '';
+            const subGroupBadge = item.subGroup
+              ? `<span class="menu-subgroup-tag">${escapeHtml(item.subGroup)}</span>`
+              : '';
+            const rowSpecialClass = item.special ? ' menu-dish-card--special' : '';
+            const photoHtml = item.photo
+              ? `<button type="button" class="menu-dish-thumb" data-menu-zoom data-src="${escapeHtml(item.photo)}" data-caption="${escapeHtml(item.name)}" aria-label="View ${escapeHtml(item.name)} photo"><img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" /></button>`
+              : `<div class="menu-dish-emblem ${item.veg ? 'menu-dish-emblem--veg' : 'menu-dish-emblem--nonveg'}" aria-hidden="true"><span class="diet-mark ${item.veg ? 'diet-mark--veg' : 'diet-mark--nonveg'}"><span class="diet-dot ${dotClass}"></span></span><span class="menu-dish-emblem-label">${item.veg ? 'VEG' : 'NON-VEG'}</span></div>`;
+
+            return `
+              <article class="menu-dish-card${rowSpecialClass}">
+                ${photoHtml}
+                <div class="menu-dish-main">
+                  <div class="menu-dish-title-row">
+                    <span class="diet-mark" title="${dotLabel}" aria-label="${dotLabel}">
+                      <span class="diet-dot ${dotClass}"></span>
+                    </span>
+                    <h3 class="menu-dish-name">${escapeHtml(item.name)}</h3>
+                  </div>
+                  <div class="menu-dish-badges">
+                    ${specialBadge}
+                    ${subGroupBadge}
+                  </div>
+                </div>
+                <div class="menu-dish-right">
+                  <div class="menu-dish-price">${renderPriceHtml(item.price)}</div>
+                  <a href="${buildWhatsAppOrderUrl(item.name)}" target="_blank" rel="noopener noreferrer" class="btn-order-wa" aria-label="Order ${escapeHtml(item.name)} on WhatsApp">
+                    ${WHATSAPP_ICON}
+                    <span>Order</span>
+                  </a>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        return `
+          <section class="menu-category-block" id="cat-${escapeHtml(cat.id)}" aria-labelledby="heading-${escapeHtml(cat.id)}">
+            <div class="menu-category-head">
+              <div class="menu-category-title-wrap">
+                <span class="menu-category-pill">${escapeHtml(cat.title)}</span>
+                <span class="menu-category-sub">${escapeHtml(cat.badge)} · ${catItems.length} ${catItems.length === 1 ? 'item' : 'items'}</span>
+                <h2 id="heading-${escapeHtml(cat.id)}" class="sr-only">${escapeHtml(cat.title)}</h2>
+                <p class="menu-category-desc">${escapeHtml(cat.description)}</p>
+              </div>
+            </div>
+            <div class="menu-dishes-grid">
+              ${rowsHtml}
+            </div>
+          </section>
+        `;
+      })
+      .join('');
+
+    sectionsContainer.innerHTML = sectionMarkup;
+    setupSectionObserver();
+  }
+
+  let observer = null;
+  let tabClickLockUntil = 0;
+
+  function setupSectionObserver() {
+    if (observer) observer.disconnect();
+    const blocks = Array.from(sectionsContainer.querySelectorAll('.menu-category-block'));
+    if (!blocks.length || !tabsContainer || !('IntersectionObserver' in window)) return;
+
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < tabClickLockUntil) return;
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const catId = entry.target.id.replace('cat-', '');
+          const tabs = Array.from(tabsContainer.querySelectorAll('.menu-cat-tab'));
+          tabs.forEach((tab) => {
+            const isMatch = tab.getAttribute('data-cat-tab') === catId;
+            tab.classList.toggle('is-active', isMatch);
+            if (isMatch) {
+              tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+          });
+        });
+      },
+      { rootMargin: '-140px 0px -65% 0px', threshold: 0.01 }
+    );
+
+    blocks.forEach((b) => observer.observe(b));
+  }
+
+  if (tabsContainer) {
+    tabsContainer.addEventListener('click', (e) => {
+      const clickedTab = e.target.closest('.menu-cat-tab');
+      if (!clickedTab) return;
+      tabClickLockUntil = Date.now() + 700;
+      const tabs = Array.from(tabsContainer.querySelectorAll('.menu-cat-tab'));
+      tabs.forEach((tab) => {
+        tab.classList.toggle('is-active', tab === clickedTab);
+      });
+    });
+  }
+
+  dietButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeDiet = btn.getAttribute('data-diet-filter') || 'all';
+      dietButtons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      renderMenu();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      searchTerm = e.target.value || '';
+      renderMenu();
+    });
+  }
+
+  if (clearSearchBtn && searchInput) {
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchTerm = '';
+      renderMenu();
+      searchInput.focus();
+    });
+  }
+
+  if (resetFilterBtn) {
+    resetFilterBtn.addEventListener('click', () => {
+      activeDiet = 'all';
+      searchTerm = '';
+      if (searchInput) searchInput.value = '';
+      dietButtons.forEach((b) => {
+        const active = b.getAttribute('data-diet-filter') === 'all';
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      renderMenu();
+    });
+  }
+
+  // Lightbox support for every dish thumbnail (open, close, prev, next, Escape)
+  const lightbox = document.querySelector('[data-lightbox]');
+  if (lightbox) {
+    const lbImg = lightbox.querySelector('[data-lightbox-img]');
+    const lbCaption = lightbox.querySelector('[data-lightbox-caption]');
+    const btnClose = lightbox.querySelector('[data-lightbox-close]');
+    const btnPrev = lightbox.querySelector('[data-lightbox-prev]');
+    const btnNext = lightbox.querySelector('[data-lightbox-next]');
+    let activeZoomIndex = 0;
+
+    function getZoomButtons() {
+      return Array.from(sectionsContainer.querySelectorAll('[data-menu-zoom]'));
+    }
+
+    function showZoomAt(idx) {
+      const list = getZoomButtons();
+      if (!list.length || !lbImg) return;
+      activeZoomIndex = (idx + list.length) % list.length;
+      const btn = list[activeZoomIndex];
+      const cap = btn.getAttribute('data-caption') || '';
+      lbImg.src = btn.getAttribute('data-src') || '';
+      lbImg.alt = cap;
+      if (lbCaption) lbCaption.textContent = cap;
+    }
+
+    function closeZoom() {
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    sectionsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-menu-zoom]');
+      if (!btn || !lbImg) return;
+      const list = getZoomButtons();
+      activeZoomIndex = Math.max(0, list.indexOf(btn));
+      showZoomAt(activeZoomIndex);
+      lightbox.classList.add('is-open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      if (btnClose) btnClose.focus();
+    });
+
+    if (btnClose) btnClose.addEventListener('click', closeZoom);
+    if (btnPrev) btnPrev.addEventListener('click', () => showZoomAt(activeZoomIndex - 1));
+    if (btnNext) btnNext.addEventListener('click', () => showZoomAt(activeZoomIndex + 1));
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeZoom();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('is-open')) return;
+      if (e.key === 'Escape') closeZoom();
+      if (e.key === 'ArrowLeft') showZoomAt(activeZoomIndex - 1);
+      if (e.key === 'ArrowRight') showZoomAt(activeZoomIndex + 1);
+    });
+  }
+
+  renderMenu();
+})();

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replace https://www.hotelsavoykasara.example/ with your live domain before publishing -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://www.hotelsavoykasara.example/index.html</loc>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/menu.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/services.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/about.html</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/contact.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/posts.html</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/post-best-highway-restaurant-kasara-ghat.html</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/post-why-stay-hotel-savoy-nashik-highway.html</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/post-family-friendly-dining-orange-city.html</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.hotelsavoykasara.example/privacy-policy.html</loc>
+    <priority>0.3</priority>
+  </url>
+</urlset>
