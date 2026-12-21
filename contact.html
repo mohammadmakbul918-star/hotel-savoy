@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Contact &amp; Directions | Hotel Savoy – Nashik Highway, Kasara Ghat</title>
   <meta name="description" content="Contact Hotel Savoy on Nashik Highway, Kasara Ghat, near Orange City. Call, message on WhatsApp, view business hours, or get Google Maps directions." />
   <meta name="keywords" content="restaurant on Nashik Highway, family restaurant Kasara, Hotel Savoy Latifwadi, directions Kasara Ghat" />
@@ -107,7 +107,7 @@
     <section class="section">
       <div class="container two-col">
         <!-- Left Column: Details & Hours -->
-        <div style="display:grid; gap:1.5rem;">
+        <div class="contact-details-col" style="display:grid; gap:1.5rem; min-width:0;">
           <div class="info-panel">
             <h2 style="font-size:1.5rem; margin-bottom:1.15rem;">Reach Us Directly</h2>
             <div class="contact-list">
@@ -194,12 +194,12 @@
           <form data-whatsapp-form novalidate>
             <div class="form-group">
               <label for="enquiry-name" class="form-label">Your Name</label>
-              <input id="enquiry-name" name="name" type="text" class="form-control" placeholder="e.g. Rajesh Patil" required />
+              <input id="enquiry-name" name="name" type="text" class="form-control" placeholder="e.g. Rajesh Patil" autocomplete="name" required />
             </div>
 
             <div class="form-group">
               <label for="enquiry-phone" class="form-label">Phone / WhatsApp Number</label>
-              <input id="enquiry-phone" name="phone" type="tel" class="form-control" placeholder="e.g. +91 XXXXX XXXXX" required />
+              <input id="enquiry-phone" name="phone" type="tel" inputmode="tel" class="form-control" placeholder="e.g. +91 XXXXX XXXXX" autocomplete="tel" required />
             </div>
 
             <div class="form-group">
