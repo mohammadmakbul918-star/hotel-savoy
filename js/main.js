@@ -900,16 +900,24 @@
         } catch (err) {
           closeCameraModal();
           const msg = err && err.name === 'NotAllowedError'
-            ? 'Camera permission blocked. Opening file/camera picker instead.'
-            : 'Camera not available here. Opening file/camera picker instead.';
+            ? 'Camera access blocked. Allow Camera in browser site settings, or tap Upload files.'
+            : 'Camera not available on this device. Please tap Upload files.';
           showToast(msg);
-          cameraInput.click();
         }
       }
+
+      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+        || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
       cameraBtn.addEventListener('click', async () => {
         if (attachedFiles.length >= 8) {
           showToast('Maximum 8 photos attached.');
+          return;
+        }
+        // On mobile phones, trigger native camera directly inside the tap gesture
+        // so Android/iOS opens the real Camera app cleanly (even in in-app browsers)
+        if (isMobileDevice) {
+          cameraInput.click();
           return;
         }
         if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
