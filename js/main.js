@@ -583,7 +583,6 @@
 
   document.querySelectorAll('[data-savoy-feedback-widget]').forEach((mount) => {
     const env = detectClientEnv();
-    let activeMode = 'feedback';
     let activeTopic = 'Food & Taste';
     let selectedRating = 0;
     const attachedFiles = [];
@@ -598,8 +597,8 @@
             <h3>Help us make Hotel Savoy better</h3>
             <p class="savoy-feedback-aside-sub">Every note &amp; review is read by our team.</p>
 
-            <div class="savoy-feedback-modes" role="tablist" aria-label="Feedback mode">
-              <button type="button" class="savoy-feedback-mode is-active" data-mode="feedback" role="tab" aria-selected="true">
+            <div class="savoy-feedback-modes" aria-label="Feedback mode">
+              <div class="savoy-feedback-mode is-active">
                 <span class="savoy-feedback-mode-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8 5.8 21.3l2.4-7.4L2 9.4h7.6z"/></svg>
                 </span>
@@ -607,22 +606,7 @@
                   <strong>Share feedback</strong>
                   <span>Reviews, dishes you love or ideas</span>
                 </span>
-              </button>
-
-              <button type="button" class="savoy-feedback-mode" data-mode="issue" role="tab" aria-selected="false">
-                <span class="savoy-feedback-mode-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                </span>
-                <span class="savoy-feedback-mode-text">
-                  <strong>Report an issue</strong>
-                  <span>Something isn&rsquo;t working</span>
-                </span>
-              </button>
-            </div>
-
-            <div class="savoy-feedback-callout" aria-hidden="true">
-              <span>Found an issue?</span>
-              <svg width="26" height="22" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 C14 19, 21 13, 21 4"/><polyline points="16 8 21 3 26 8"/></svg>
+              </div>
             </div>
           </div>
 
@@ -684,26 +668,23 @@
 
           <div class="savoy-feedback-field">
             <div class="savoy-feedback-label-row">
-              <span class="savoy-feedback-label">Add images or a video</span>
+              <span class="savoy-feedback-label">Add photos</span>
               <span class="savoy-feedback-count" data-attach-count>0/8</span>
             </div>
             <div class="savoy-dropzone" data-fb-dropzone>
-              <input type="file" accept="image/*,video/*" multiple hidden data-fb-file />
+              <input type="file" accept="image/*" multiple hidden data-fb-file />
+              <input type="file" accept="image/*" capture="environment" hidden data-fb-camera />
               <div class="savoy-dropzone-actions">
                 <button type="button" class="savoy-attach-btn savoy-attach-btn--upload" data-fb-upload>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   Upload files
                 </button>
-                <button type="button" class="savoy-attach-btn savoy-attach-btn--shot" data-fb-shot>
+                <button type="button" class="savoy-attach-btn savoy-attach-btn--camera" data-fb-camera-btn>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  Screenshot
-                </button>
-                <button type="button" class="savoy-attach-btn savoy-attach-btn--rec" data-fb-rec>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                  Record screen
+                  Take a photo
                 </button>
               </div>
-              <p class="savoy-dropzone-hint">Drag files here or paste a screenshot (Ctrl+V). Images up to 15 MB, videos up to 200 MB.</p>
+              <p class="savoy-dropzone-hint">Upload files or tap Take a photo. Images up to 15 MB.</p>
               <div class="savoy-attach-previews" data-fb-previews></div>
             </div>
           </div>
@@ -719,9 +700,6 @@
       </div>
     `;
 
-    const modeBtns = mount.querySelectorAll('[data-mode]');
-    const titleEl = mount.querySelector('[data-fb-title]');
-    const subEl = mount.querySelector('[data-fb-sub]');
     const topicBtns = mount.querySelectorAll('[data-topic]');
     const starBtns = mount.querySelectorAll('[data-star]');
     const starsLabel = mount.querySelector('[data-stars-label]');
@@ -729,6 +707,7 @@
     const charCount = mount.querySelector('[data-fb-count]');
     const dropzone = mount.querySelector('[data-fb-dropzone]');
     const fileInput = mount.querySelector('[data-fb-file]');
+    const cameraInput = mount.querySelector('[data-fb-camera]');
     const attachCount = mount.querySelector('[data-attach-count]');
     const previewsEl = mount.querySelector('[data-fb-previews]');
 
@@ -756,26 +735,6 @@
       starsLabel.textContent = target ? `${target}/5 Stars` : 'Optional';
     }
 
-    modeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeMode = btn.getAttribute('data-mode');
-        modeBtns.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('is-active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        if (activeMode === 'issue') {
-          titleEl.textContent = 'What isn\u2019t working?';
-          subEl.textContent = 'Report any website, menu, or order issue and our desk will fix it right away.';
-          textarea.placeholder = 'Tell us what went wrong or what we should fix...';
-        } else {
-          titleEl.textContent = 'What\u2019s on your mind?';
-          subEl.textContent = 'Dishes you love, dining suggestions, or anything that could be better.';
-          textarea.placeholder = 'What would make Hotel Savoy better for you?';
-        }
-      });
-    });
-
     topicBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeTopic = btn.getAttribute('data-topic');
@@ -797,34 +756,20 @@
       charCount.textContent = `${textarea.value.length}/4000`;
     });
 
-    textarea.addEventListener('paste', (e) => {
-      const items = (e.clipboardData && e.clipboardData.items) || [];
-      const pasted = [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].kind === 'file') {
-          const f = items[i].getAsFile();
-          if (f) pasted.push(new File([f], `screenshot-${Date.now()}.png`, { type: f.type || 'image/png' }));
-        }
-      }
-      if (pasted.length) {
-        addFiles(pasted);
-        showToast('Screenshot attached to your feedback!');
-      }
-    });
-
     mount.querySelector('[data-fb-upload]').addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => {
       addFiles(fileInput.files);
       fileInput.value = '';
     });
 
-    mount.querySelector('[data-fb-shot]').addEventListener('click', () => {
-      showToast('Tip: Take a screenshot (Win+Shift+S) and press Ctrl+V inside the feedback box or upload it.');
-    });
-
-    mount.querySelector('[data-fb-rec]').addEventListener('click', () => {
-      showToast('Tip: Upload a short screen recording clip (up to 200 MB) using Upload files.');
-    });
+    const cameraBtn = mount.querySelector('[data-fb-camera-btn]');
+    if (cameraBtn && cameraInput) {
+      cameraBtn.addEventListener('click', () => cameraInput.click());
+      cameraInput.addEventListener('change', () => {
+        addFiles(cameraInput.files);
+        cameraInput.value = '';
+      });
+    }
 
     previewsEl.addEventListener('click', (e) => {
       const rm = e.target.closest('[data-remove-file]');
@@ -864,7 +809,7 @@
         return;
       }
 
-      const modeLabel = activeMode === 'issue' ? 'Issue Report' : 'Guest Review / Feedback';
+      const modeLabel = 'Guest Review / Feedback';
       const ratingLabel = selectedRating ? `${selectedRating}/5 Stars` : 'Not specified';
       const attachNote = attachedFiles.length ? `\nAttachments selected: ${attachedFiles.map((f) => f.name).join(', ')} (please attach in WhatsApp chat)` : '';
 

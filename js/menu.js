@@ -141,8 +141,14 @@
               ? `<span class="menu-subgroup-tag">${escapeHtml(item.subGroup)}</span>`
               : '';
             const rowSpecialClass = item.special ? ' menu-dish-card--special' : '';
+            const priceSummary = typeof item.price === 'number'
+              ? `₹${item.price}`
+              : (item.price && typeof item.price === 'object'
+                ? Object.entries(item.price).map(([k, v]) => `${k === 'H' ? 'Half' : k === 'F' ? 'Full' : k === 'P' ? 'Plain' : k === 'B' ? 'Butter' : k} ₹${v}`).join(' · ')
+                : (item.price || 'Counter Rate'));
+            const dishMetaAttrs = `data-menu-zoom data-src="${escapeHtml(item.photo)}" data-caption="${escapeHtml(item.name)}" data-price="${escapeHtml(priceSummary)}" data-diet="${item.veg ? 'veg' : 'non-veg'}" data-category="${escapeHtml(cat.title)}${item.subGroup ? ' · ' + escapeHtml(item.subGroup) : ''}" data-special="${item.special ? '1' : '0'}"`;
             const photoHtml = item.photo
-              ? `<button type="button" class="menu-dish-thumb" data-menu-zoom data-src="${escapeHtml(item.photo)}" data-caption="${escapeHtml(item.name)}" aria-label="View ${escapeHtml(item.name)} photo"><img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" /></button>`
+              ? `<button type="button" class="menu-dish-thumb" ${dishMetaAttrs} aria-label="View ${escapeHtml(item.name)} photo"><img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" /></button>`
               : `<div class="menu-dish-emblem ${item.veg ? 'menu-dish-emblem--veg' : 'menu-dish-emblem--nonveg'}" aria-hidden="true"><span class="diet-mark ${item.veg ? 'diet-mark--veg' : 'diet-mark--nonveg'}"><span class="diet-dot ${dotClass}"></span></span><span class="menu-dish-emblem-label">${item.veg ? 'VEG' : 'NON-VEG'}</span></div>`;
 
             return `
@@ -278,15 +284,20 @@
     });
   }
 
-  // Lightbox support for every dish thumbnail (open, close, prev, next, Escape)
+  // Clean full dish photo lightbox (open, close, prev, next, swipe, Escape)
   const lightbox = document.querySelector('[data-lightbox]');
   if (lightbox) {
     const lbImg = lightbox.querySelector('[data-lightbox-img]');
     const lbCaption = lightbox.querySelector('[data-lightbox-caption]');
+    const lbPrice = lightbox.querySelector('[data-lightbox-price]');
+    const lbCat = lightbox.querySelector('[data-lightbox-cat]');
+    const lbDiet = lightbox.querySelector('[data-lightbox-diet]');
+    const lbWa = lightbox.querySelector('[data-lightbox-wa]');
     const btnClose = lightbox.querySelector('[data-lightbox-close]');
     const btnPrev = lightbox.querySelector('[data-lightbox-prev]');
     const btnNext = lightbox.querySelector('[data-lightbox-next]');
     let activeZoomIndex = 0;
+    let touchStartX = 0;
 
     function getZoomButtons() {
       return Array.from(sectionsContainer.querySelectorAll('[data-menu-zoom]'));
@@ -298,9 +309,31 @@
       activeZoomIndex = (idx + list.length) % list.length;
       const btn = list[activeZoomIndex];
       const cap = btn.getAttribute('data-caption') || '';
+      const price = btn.getAttribute('data-price') || '';
+      const catText = btn.getAttribute('data-category') || '';
+      const diet = btn.getAttribute('data-diet') || '';
+      const isSpecial = btn.getAttribute('data-special') === '1';
+
       lbImg.src = btn.getAttribute('data-src') || '';
       lbImg.alt = cap;
       if (lbCaption) lbCaption.textContent = cap;
+      if (lbPrice) lbPrice.textContent = price;
+      if (lbCat) {
+        lbCat.textContent = isSpecial ? `★ Chef's Special · ${catText}` : catText;
+      }
+      if (lbDiet) {
+        lbDiet.className = `lightbox-diet-badge ${diet === 'veg' ? 'is-veg' : 'is-nonveg'}`;
+        lbDiet.textContent = diet === 'veg' ? 'VEG' : diet === 'non-veg' ? 'NON-VEG' : '';
+      }
+      if (lbWa) {
+        if (cap) {
+          lbWa.href = buildWhatsAppOrderUrl(cap);
+          lbWa.innerHTML = `${WHATSAPP_ICON}<span>Order on WhatsApp</span>`;
+          lbWa.hidden = false;
+        } else {
+          lbWa.hidden = true;
+        }
+      }
     }
 
     function closeZoom() {
@@ -328,6 +361,18 @@
     lightbox.addEventListener('click', (e) => {
       if (e.target === lightbox) closeZoom();
     });
+
+    lightbox.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    lightbox.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 48) {
+        showZoomAt(dx < 0 ? activeZoomIndex + 1 : activeZoomIndex - 1);
+      }
+    }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
       if (!lightbox.classList.contains('is-open')) return;

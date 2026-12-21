@@ -1176,6 +1176,180 @@ p {
   transform: translateY(-50%);
 }
 
+/* Clean Full Dish Photo Lightbox */
+.lightbox--dish {
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+  background: rgba(4, 18, 22, 0.94);
+  z-index: 300;
+}
+
+.lightbox--dish .lightbox-close {
+  top: calc(0.85rem + env(safe-area-inset-top));
+  right: calc(0.85rem + env(safe-area-inset-right));
+  z-index: 310;
+}
+
+.lightbox--dish .lightbox-prev,
+.lightbox--dish .lightbox-next {
+  z-index: 310;
+}
+
+.lightbox-dish-card {
+  max-width: min(92vw, 720px);
+  width: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #072227;
+  border: 1.5px solid rgba(216, 181, 115, 0.45);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
+  text-align: left;
+}
+
+.lightbox-img-wrap {
+  width: 100%;
+  background: #041417;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.lightbox--dish .lightbox-img {
+  width: 100%;
+  max-width: 100%;
+  max-height: min(64vh, 540px);
+  object-fit: contain;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  display: block;
+}
+
+.lightbox-dish-info {
+  padding: 1rem 1.25rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  background: linear-gradient(180deg, rgba(9, 44, 50, 0.96) 0%, #061f24 100%);
+  border-top: 1px solid rgba(216, 181, 115, 0.26);
+}
+
+.lightbox-dish-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lightbox-dish-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.lightbox-diet-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.lightbox-diet-badge.is-veg {
+  background: rgba(25, 163, 74, 0.2);
+  color: #7ef0a6;
+  border: 1px solid rgba(25, 163, 74, 0.55);
+}
+
+.lightbox-diet-badge.is-nonveg {
+  background: rgba(220, 38, 38, 0.22);
+  color: #ff9c9c;
+  border: 1px solid rgba(220, 38, 38, 0.55);
+}
+
+.lightbox--dish .lightbox-caption {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #fffdf8;
+  line-height: 1.25;
+}
+
+.lightbox-dish-price {
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold-400);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lightbox-dish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.lightbox-dish-cat {
+  font-size: 0.8rem;
+  color: rgba(244, 230, 200, 0.78);
+}
+
+.lightbox-wa-btn {
+  padding: 0.52rem 1rem;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 600px) {
+  .lightbox--dish .lightbox-prev,
+  .lightbox--dish .lightbox-next {
+    width: 38px;
+    height: 38px;
+    top: auto;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    transform: none;
+  }
+
+  .lightbox--dish .lightbox-prev {
+    left: calc(1rem + env(safe-area-inset-left));
+  }
+
+  .lightbox--dish .lightbox-next {
+    right: calc(1rem + env(safe-area-inset-right));
+  }
+
+  .lightbox-dish-card {
+    max-width: 100%;
+    margin-bottom: 2.8rem;
+  }
+
+  .lightbox-dish-top {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .lightbox-dish-price {
+    text-align: left;
+  }
+
+  .lightbox-dish-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lightbox-wa-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
    Google Reviews
    ========================================================================== */
@@ -4870,8 +5044,7 @@ html[data-theme="dark"] .feedback-close-btn {
 }
 
 .savoy-attach-btn--upload svg { color: var(--maroon-700); }
-.savoy-attach-btn--shot svg { color: var(--gold-600); }
-.savoy-attach-btn--rec svg { color: var(--brand-red); }
+.savoy-attach-btn--camera svg { color: var(--gold-600); }
 
 .savoy-dropzone-hint {
   margin: 0;
