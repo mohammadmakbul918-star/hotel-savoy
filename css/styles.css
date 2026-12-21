@@ -5064,12 +5064,28 @@ html[data-theme="dark"] .feedback-close-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 8px;
+  padding: 0.25rem 0.55rem 0.25rem 0.3rem;
+  border-radius: 10px;
   background: rgba(9, 44, 50, 0.08);
   color: var(--maroon-900);
   font-size: 0.73rem;
   font-weight: 500;
+}
+
+.savoy-attach-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
+.savoy-attach-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .savoy-attach-chip button {
@@ -5079,6 +5095,142 @@ html[data-theme="dark"] .feedback-close-btn {
   color: var(--brand-red);
   font-weight: 700;
   line-height: 1;
+}
+
+/* Live Camera Capture Modal */
+.savoy-camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+  background: rgba(4, 18, 22, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.savoy-camera-modal.is-open {
+  display: flex;
+}
+
+.savoy-camera-sheet {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #061f24;
+  border: 1.5px solid rgba(216, 181, 115, 0.48);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: #fffdf8;
+}
+
+.savoy-camera-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.15rem;
+  font-weight: 600;
+  font-size: 0.98rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.savoy-camera-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 1.35rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.savoy-camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.savoy-camera-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.savoy-camera-status {
+  position: absolute;
+  margin: 0;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(6, 31, 36, 0.78);
+  color: var(--gold-200);
+  font-size: 0.85rem;
+}
+
+.savoy-camera-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  background: #05181c;
+}
+
+.savoy-camera-flip,
+.savoy-camera-gallery {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f7fcfd;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.savoy-camera-shutter {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px solid var(--gold-400);
+  background: transparent;
+  padding: 5px;
+  display: grid;
+  place-items: center;
+}
+
+.savoy-camera-shutter span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  display: block;
+  transition: transform 0.12s ease;
+}
+
+.savoy-camera-shutter:active span {
+  transform: scale(0.9);
+}
+
+@media (max-width: 480px) {
+  .savoy-camera-stage {
+    aspect-ratio: 3 / 4;
+    max-height: 60dvh;
+  }
 }
 
 .savoy-feedback-foot {

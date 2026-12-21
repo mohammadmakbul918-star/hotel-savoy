@@ -711,18 +711,41 @@
     const attachCount = mount.querySelector('[data-attach-count]');
     const previewsEl = mount.querySelector('[data-fb-previews]');
 
+    const previewUrls = new Map();
+
+    function revokePreviewUrl(file) {
+      const url = previewUrls.get(file);
+      if (url) {
+        URL.revokeObjectURL(url);
+        previewUrls.delete(file);
+      }
+    }
+
     function renderAttachments() {
       attachCount.textContent = `${attachedFiles.length}/8`;
       previewsEl.innerHTML = attachedFiles
-        .map((file, i) => `<span class="savoy-attach-chip">${file.name.slice(0, 22)} <button type="button" data-remove-file="${i}" aria-label="Remove file">&times;</button></span>`)
+        .map((file, i) => {
+          const isImg = file.type && file.type.startsWith('image/');
+          let thumb = '';
+          if (isImg) {
+            if (!previewUrls.has(file)) previewUrls.set(file, URL.createObjectURL(file));
+            thumb = `<img src="${previewUrls.get(file)}" alt="" class="savoy-attach-thumb" />`;
+          }
+          return `<span class="savoy-attach-chip">${thumb}<span class="savoy-attach-name">${file.name.slice(0, 18)}</span><button type="button" data-remove-file="${i}" aria-label="Remove file">&times;</button></span>`;
+        })
         .join('');
     }
 
     function addFiles(files) {
+      let added = 0;
       Array.from(files || []).forEach((f) => {
-        if (attachedFiles.length < 8) attachedFiles.push(f);
+        if (attachedFiles.length < 8) {
+          attachedFiles.push(f);
+          added++;
+        }
       });
-      renderAttachments();
+      if (added > 0) renderAttachments();
+      return added;
     }
 
     function paintStars(hoverVal) {
@@ -764,7 +787,142 @@
 
     const cameraBtn = mount.querySelector('[data-fb-camera-btn]');
     if (cameraBtn && cameraInput) {
-      cameraBtn.addEventListener('click', () => cameraInput.click());
+      let camModal = null;
+      let camStream = null;
+      let currentFacing = 'environment';
+
+      function stopCameraStream() {
+        if (camStream) {
+          camStream.getTracks().forEach((t) => t.stop());
+          camStream = null;
+        }
+      }
+
+      function closeCameraModal() {
+        stopCameraStream();
+        if (camModal) {
+          camModal.classList.remove('is-open');
+          camModal.setAttribute('aria-hidden', 'true');
+          const videoEl = camModal.querySelector('[data-cam-video]');
+          if (videoEl) videoEl.srcObject = null;
+        }
+        document.body.style.overflow = '';
+      }
+
+      function ensureCameraModal() {
+        if (camModal) return camModal;
+        camModal = document.createElement('div');
+        camModal.className = 'savoy-camera-modal';
+        camModal.setAttribute('aria-hidden', 'true');
+        camModal.setAttribute('role', 'dialog');
+        camModal.setAttribute('aria-modal', 'true');
+        camModal.setAttribute('aria-label', 'Take a photo');
+        camModal.innerHTML = `
+          <div class="savoy-camera-sheet">
+            <div class="savoy-camera-head">
+              <span>Take a photo</span>
+              <button type="button" class="savoy-camera-close" data-cam-close aria-label="Close camera">&times;</button>
+            </div>
+            <div class="savoy-camera-stage">
+              <video playsinline autoplay muted data-cam-video></video>
+              <canvas hidden data-cam-canvas></canvas>
+              <p class="savoy-camera-status" data-cam-status>Opening camera&hellip;</p>
+            </div>
+            <div class="savoy-camera-controls">
+              <button type="button" class="savoy-camera-flip" data-cam-flip aria-label="Switch camera" title="Flip camera">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+                <span>Flip</span>
+              </button>
+              <button type="button" class="savoy-camera-shutter" data-cam-shutter aria-label="Capture photo">
+                <span></span>
+              </button>
+              <button type="button" class="savoy-camera-gallery" data-cam-gallery>
+                <span>Files</span>
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(camModal);
+
+        camModal.querySelector('[data-cam-close]').addEventListener('click', closeCameraModal);
+        camModal.addEventListener('click', (e) => {
+          if (e.target === camModal) closeCameraModal();
+        });
+        camModal.querySelector('[data-cam-gallery]').addEventListener('click', () => {
+          closeCameraModal();
+          cameraInput.click();
+        });
+        camModal.querySelector('[data-cam-flip]').addEventListener('click', async () => {
+          currentFacing = currentFacing === 'environment' ? 'user' : 'environment';
+          await startCameraStream();
+        });
+        camModal.querySelector('[data-cam-shutter]').addEventListener('click', () => {
+          const videoEl = camModal.querySelector('[data-cam-video]');
+          const canvasEl = camModal.querySelector('[data-cam-canvas]');
+          if (!videoEl || !canvasEl || !videoEl.videoWidth) return;
+          canvasEl.width = videoEl.videoWidth;
+          canvasEl.height = videoEl.videoHeight;
+          const ctx = canvasEl.getContext('2d');
+          ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+          canvasEl.toBlob((blob) => {
+            if (!blob) return;
+            const photoFile = new File([blob], `savoy-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+            addFiles([photoFile]);
+            showToast('Photo captured and attached!');
+            closeCameraModal();
+          }, 'image/jpeg', 0.9);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && camModal && camModal.classList.contains('is-open')) {
+            closeCameraModal();
+          }
+        });
+        return camModal;
+      }
+
+      async function startCameraStream() {
+        const modal = ensureCameraModal();
+        const videoEl = modal.querySelector('[data-cam-video]');
+        const statusEl = modal.querySelector('[data-cam-status]');
+        stopCameraStream();
+        if (statusEl) {
+          statusEl.textContent = 'Opening camera…';
+          statusEl.hidden = false;
+        }
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: currentFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false
+          });
+          videoEl.srcObject = camStream;
+          await videoEl.play();
+          if (statusEl) statusEl.hidden = true;
+        } catch (err) {
+          closeCameraModal();
+          const msg = err && err.name === 'NotAllowedError'
+            ? 'Camera permission blocked. Opening file/camera picker instead.'
+            : 'Camera not available here. Opening file/camera picker instead.';
+          showToast(msg);
+          cameraInput.click();
+        }
+      }
+
+      cameraBtn.addEventListener('click', async () => {
+        if (attachedFiles.length >= 8) {
+          showToast('Maximum 8 photos attached.');
+          return;
+        }
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+          const modal = ensureCameraModal();
+          modal.classList.add('is-open');
+          modal.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+          await startCameraStream();
+        } else {
+          cameraInput.click();
+        }
+      });
+
       cameraInput.addEventListener('change', () => {
         addFiles(cameraInput.files);
         cameraInput.value = '';
@@ -774,7 +932,9 @@
     previewsEl.addEventListener('click', (e) => {
       const rm = e.target.closest('[data-remove-file]');
       if (!rm) return;
-      attachedFiles.splice(Number(rm.getAttribute('data-remove-file')), 1);
+      const idx = Number(rm.getAttribute('data-remove-file'));
+      const [removed] = attachedFiles.splice(idx, 1);
+      if (removed) revokePreviewUrl(removed);
       renderAttachments();
     });
 
@@ -795,6 +955,7 @@
         charCount.textContent = '0/4000';
         selectedRating = 0;
         paintStars(0);
+        attachedFiles.forEach((f) => revokePreviewUrl(f));
         attachedFiles.length = 0;
         renderAttachments();
         showToast('Feedback form cleared.');
