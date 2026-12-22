@@ -375,6 +375,101 @@
   }
 
   /* ------------------------------------------------------------
+     8. Instant Page Prefetching & Smooth Navigation Feedback
+     ------------------------------------------------------------ */
+  (function initFastNavigation() {
+    const prefetched = new Set();
+
+    function canPrefetch(anchor) {
+      if (!anchor || !anchor.href) return false;
+      const raw = (anchor.getAttribute('href') || '').trim();
+      if (!raw || raw.startsWith('#') || raw.startsWith('tel:') || raw.startsWith('mailto:') || raw.startsWith('javascript:')) {
+        return false;
+      }
+      if ((anchor.getAttribute('target') || '').toLowerCase() === '_blank') return false;
+      if (anchor.hasAttribute('download')) return false;
+      if (window.location.protocol === 'file:') return false;
+      if (anchor.origin !== window.location.origin) return false;
+      if (anchor.pathname === window.location.pathname && anchor.hash) return false;
+      return true;
+    }
+
+    function prefetchUrl(url) {
+      if (prefetched.has(url)) return;
+      prefetched.add(url);
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'document';
+      link.href = url;
+      document.head.appendChild(link);
+    }
+
+    // Chromium Speculation Rules for near-instant prerender on hover/tap
+    if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules') && window.location.protocol.startsWith('http')) {
+      const spec = document.createElement('script');
+      spec.type = 'speculationrules';
+      spec.textContent = JSON.stringify({
+        prefetch: [{
+          source: 'document',
+          where: {
+            and: [
+              { href_matches: '/*' },
+              { not: { href_matches: '/api/*' } },
+              { not: { selector_matches: '[target="_blank"], [download]' } }
+            ]
+          },
+          eagerness: 'moderate'
+        }]
+      });
+      document.head.appendChild(spec);
+    }
+
+    // Pre-warm primary nav pages when browser is idle so first tap is instant
+    const idleWarm = () => {
+      if (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''))) {
+        return;
+      }
+      document.querySelectorAll('.nav-links a[href]').forEach((a) => {
+        if (canPrefetch(a) && a.pathname !== window.location.pathname) {
+          prefetchUrl(a.href);
+        }
+      });
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(idleWarm, { timeout: 2200 });
+    } else {
+      window.setTimeout(idleWarm, 1200);
+    }
+
+    // Universal hover/touch/focus prefetch fallback for Safari & Firefox
+    const onIntent = (e) => {
+      const anchor = e.target.closest('a[href]');
+      if (canPrefetch(anchor)) prefetchUrl(anchor.href);
+    };
+    document.addEventListener('pointerenter', onIntent, { capture: true, passive: true });
+    document.addEventListener('touchstart', onIntent, { capture: true, passive: true });
+    document.addEventListener('focusin', onIntent, { capture: true, passive: true });
+
+    // Slim gold shimmer progress bar — instant visual feedback, zero artificial delay
+    const bar = document.createElement('div');
+    bar.className = 'savoy-nav-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+
+    window.addEventListener('pageshow', () => {
+      bar.classList.remove('is-loading');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const anchor = e.target.closest('a[href]');
+      if (!canPrefetch(anchor)) return;
+      if (anchor.pathname === window.location.pathname && !anchor.hash) return;
+      bar.classList.add('is-loading');
+    });
+  })();
+
+  /* ------------------------------------------------------------
      9. Two-Column Guest Feedback & Review Card (About/Services/Contact)
      ------------------------------------------------------------ */
   function detectClientEnv() {

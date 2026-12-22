@@ -85,14 +85,106 @@ body {
     radial-gradient(circle at 14% 16%, rgba(34, 178, 194, 0.14), transparent 44%),
     radial-gradient(circle at 86% 26%, rgba(197, 155, 56, 0.12), transparent 40%),
     radial-gradient(circle at 52% 82%, rgba(19, 108, 122, 0.11), transparent 48%);
-  background-attachment: fixed;
+  background-attachment: scroll;
   overflow-x: hidden;
+}
+
+/* Native Cross-Document View Transitions & Instant Page Enter Animation */
+@view-transition {
+  navigation: auto;
+}
+
+.site-header {
+  view-transition-name: savoy-header;
+}
+
+.mobile-sticky-bar {
+  view-transition-name: savoy-sticky-bar;
+}
+
+::view-transition-old(savoy-header),
+::view-transition-new(savoy-header),
+::view-transition-old(savoy-sticky-bar),
+::view-transition-new(savoy-sticky-bar) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes savoyPageOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.992);
+  }
+}
+
+@keyframes savoyPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+::view-transition-old(root) {
+  animation: savoyPageOut 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: savoyPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle fallback entrance for browsers without Cross-Document View Transitions */
+@supports not (view-transition-name: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    main {
+      animation: savoyPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+}
+
+/* Instant gold top shimmer bar during navigation */
+.savoy-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  background: linear-gradient(90deg, var(--gold-500) 0%, #ffe69b 55%, var(--brand-red) 100%);
+  box-shadow: 0 0 12px rgba(216, 181, 91, 0.65);
+  z-index: 9999;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.savoy-nav-progress.is-loading {
+  opacity: 1;
+  transform: scaleX(0.86);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  main {
+    animation: none !important;
+  }
+  .savoy-nav-progress {
+    transition: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   body {
-    background-size: 140% 140%, 140% 140%, 140% 140%;
-    animation: liquidShift 20s ease-in-out infinite;
+    background-size: 100% 100%;
   }
 }
 
