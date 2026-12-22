@@ -450,14 +450,44 @@
     document.addEventListener('touchstart', onIntent, { capture: true, passive: true });
     document.addEventListener('focusin', onIntent, { capture: true, passive: true });
 
-    // Slim gold shimmer progress bar — instant visual feedback, zero artificial delay
+    // Slim gold shimmer progress bar + signature dark-teal glass curtain transition
     const bar = document.createElement('div');
     bar.className = 'savoy-nav-progress';
     bar.setAttribute('aria-hidden', 'true');
     document.body.appendChild(bar);
 
-    window.addEventListener('pageshow', () => {
+    const curtain = document.createElement('div');
+    curtain.className = 'savoy-page-curtain';
+    curtain.setAttribute('aria-hidden', 'true');
+    curtain.innerHTML = `
+      <img src="assets/images/favicon-192.png?v=2" alt="" class="savoy-curtain-crest" />
+      <span class="savoy-curtain-bar"></span>
+    `;
+    document.body.appendChild(curtain);
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let navigating = false;
+
+    // On arrival from another Savoy page, smoothly lift the curtain upward
+    try {
+      if (!prefersReduced && sessionStorage.getItem('savoy_page_transition') === '1') {
+        sessionStorage.removeItem('savoy_page_transition');
+        curtain.classList.add('is-entering');
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            curtain.classList.remove('is-entering');
+            curtain.classList.add('is-leaving');
+          });
+        });
+      }
+    } catch (e) {}
+
+    window.addEventListener('pageshow', (e) => {
+      navigating = false;
       bar.classList.remove('is-loading');
+      if (e.persisted) {
+        curtain.classList.remove('is-entering', 'is-leaving');
+      }
     });
 
     document.addEventListener('click', (e) => {
@@ -465,7 +495,28 @@
       const anchor = e.target.closest('a[href]');
       if (!canPrefetch(anchor)) return;
       if (anchor.pathname === window.location.pathname && !anchor.hash) return;
+      if (anchor.pathname === window.location.pathname && anchor.hash) return;
+
       bar.classList.add('is-loading');
+      if (prefersReduced) return;
+
+      if (navigating) {
+        e.preventDefault();
+        return;
+      }
+
+      e.preventDefault();
+      navigating = true;
+      prefetchUrl(anchor.href);
+      try { sessionStorage.setItem('savoy_page_transition', '1'); } catch (err) {}
+
+      curtain.classList.remove('is-leaving');
+      curtain.classList.add('is-entering');
+
+      const dest = anchor.href;
+      window.setTimeout(() => {
+        window.location.href = dest;
+      }, 240);
     });
   })();
 
