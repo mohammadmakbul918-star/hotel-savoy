@@ -443,7 +443,7 @@
 
     // Universal hover/touch/focus prefetch fallback for Safari & Firefox
     const onIntent = (e) => {
-      const anchor = e.target.closest('a[href]');
+      const anchor = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
       if (canPrefetch(anchor)) prefetchUrl(anchor.href);
     };
     document.addEventListener('pointerenter', onIntent, { capture: true, passive: true });
@@ -492,7 +492,7 @@
 
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-      const anchor = e.target.closest('a[href]');
+      const anchor = e.target && typeof e.target.closest === 'function' ? e.target.closest('a[href]') : null;
       if (!canPrefetch(anchor)) return;
       if (anchor.pathname === window.location.pathname && !anchor.hash) return;
       if (anchor.pathname === window.location.pathname && anchor.hash) return;
