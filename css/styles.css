@@ -5520,11 +5520,11 @@ html[data-theme="dark"] .savoy-feedback-submit {
 }
 
 /* ==========================================================================
-   Global Chef's Cap (Toque) Custom Mouse Cursor
+   Global Spoon (Chamach) Custom Mouse Cursor
    ========================================================================== */
 html,
 body {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44' viewBox='0 0 34 44'><g transform='rotate(-12 17 24)'><path d='M8.5 29 L7 7.5 Q17 4.2 27 7.5 L25.5 29 Z' fill='%23FFFFFF' stroke='%23092C32' stroke-width='1.65' stroke-linejoin='round'/><path d='M8.5 29 L7 7.5 Q10.5 6.3 13 6 L13.8 29 Z' fill='%23E7EEF0'/><path d='M10.5 6.8 L11.5 28.8 M13.8 6 L14.3 28.8 M17 5.7 L17 28.8 M20.2 6 L19.7 28.8 M23.5 6.8 L22.5 28.8' stroke='%238EA7AD' stroke-width='1' stroke-linecap='round'/><path d='M8.5 29 L25.5 29 L26.2 37.5 Q17 39.2 7.8 37.5 Z' fill='%23F7FAFB' stroke='%23092C32' stroke-width='1.65' stroke-linejoin='round'/><path d='M8.6 29.8 Q17 28.4 25.4 29.8' stroke='%23C5D5D9' stroke-width='1' fill='none'/></g></svg>") 4 10, auto;
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g transform='rotate(-45 16 16)'><path d='M14.3 12.6 L13.8 29 Q13.8 30.8 16 30.8 Q18.2 30.8 18.2 29 L17.7 12.6 Z' fill='%23DCE6E8' stroke='%23092C32' stroke-width='1.5' stroke-linejoin='round'/><ellipse cx='16' cy='7.8' rx='4.9' ry='6.1' fill='%23F4F8F9' stroke='%23092C32' stroke-width='1.5'/><ellipse cx='16' cy='8.1' rx='3' ry='4.1' fill='%23BACCD0'/><path d='M14.2 5.4 Q15.3 4.2 16.9 4.8' stroke='%23FFFFFF' stroke-width='1.2' stroke-linecap='round' fill='none'/><line x1='15.6' y1='14.5' x2='15.4' y2='28.2' stroke='%23FFFFFF' stroke-width='0.9' stroke-linecap='round' opacity='0.8'/></g></svg>") 6 6, auto;
 }
 
 a,
@@ -5540,10 +5540,11 @@ input[type="button"],
 .nav-toggle,
 .menu-category-pill,
 .menu-filter-chip,
+.menu-dish-thumb,
 .error-404-cloche-btn,
 .social-app-tile,
 [data-lightbox-trigger] {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44' viewBox='0 0 34 44'><g transform='rotate(-12 17 24)'><path d='M8.5 29 L7 7.5 Q17 4.2 27 7.5 L25.5 29 Z' fill='%23FFFFFF' stroke='%23092C32' stroke-width='1.65' stroke-linejoin='round'/><path d='M8.5 29 L7 7.5 Q10.5 6.3 13 6 L13.8 29 Z' fill='%23E7EEF0'/><path d='M10.5 6.8 L11.5 28.8 M13.8 6 L14.3 28.8 M17 5.7 L17 28.8 M20.2 6 L19.7 28.8 M23.5 6.8 L22.5 28.8' stroke='%238EA7AD' stroke-width='1' stroke-linecap='round'/><path d='M8.5 29 L25.5 29 L26.2 37.5 Q17 39.2 7.8 37.5 Z' fill='%23F7FAFB' stroke='%23092C32' stroke-width='1.65' stroke-linejoin='round'/><path d='M8.2 34.8 Q17 36.2 25.8 34.8' stroke='%23D91C24' stroke-width='1.8' fill='none'/><path d='M8.6 29.8 Q17 28.4 25.4 29.8' stroke='%23C59B38' stroke-width='1.1' fill='none'/></g><circle cx='4' cy='10' r='2.1' fill='%23D91C24' stroke='%23FFFFFF' stroke-width='0.9'/></svg>") 4 10, pointer;
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g transform='rotate(-45 16 16)'><path d='M14.3 12.6 L13.8 29 Q13.8 30.8 16 30.8 Q18.2 30.8 18.2 29 L17.7 12.6 Z' fill='%23D8B55B' stroke='%23092C32' stroke-width='1.5' stroke-linejoin='round'/><ellipse cx='16' cy='7.8' rx='4.9' ry='6.1' fill='%23F6DE92' stroke='%23092C32' stroke-width='1.5'/><ellipse cx='16' cy='8.1' rx='3' ry='4.1' fill='%23B98C28'/><path d='M14.2 5.4 Q15.3 4.2 16.9 4.8' stroke='%23FFF8DB' stroke-width='1.2' stroke-linecap='round' fill='none'/><line x1='15.6' y1='14.5' x2='15.4' y2='28.2' stroke='%23FFF8DB' stroke-width='0.9' stroke-linecap='round' opacity='0.85'/></g><circle cx='6' cy='6' r='2.1' fill='%23D91C24' stroke='%23FFFFFF' stroke-width='0.9'/></svg>") 6 6, pointer;
 }
 
 input[type="text"],
