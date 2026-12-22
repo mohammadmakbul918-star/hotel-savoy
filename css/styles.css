@@ -5524,7 +5524,7 @@ html[data-theme="dark"] .savoy-feedback-submit {
    ========================================================================== */
 html,
 body {
-  cursor: url("../assets/images/spoon-cursor.png?v=1") 7 12, auto;
+  cursor: url("../assets/images/spoon-cursor.png?v=2") 52 12, auto;
 }
 
 a,
@@ -5544,7 +5544,7 @@ input[type="button"],
 .error-404-cloche-btn,
 .social-app-tile,
 [data-lightbox-trigger] {
-  cursor: url("../assets/images/spoon-cursor-pointer.png?v=1") 7 12, pointer;
+  cursor: url("../assets/images/spoon-cursor-pointer.png?v=2") 52 12, pointer;
 }
 
 input[type="text"],
