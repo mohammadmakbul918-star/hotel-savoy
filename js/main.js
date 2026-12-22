@@ -460,7 +460,7 @@
     curtain.className = 'savoy-page-curtain';
     curtain.setAttribute('aria-hidden', 'true');
     curtain.innerHTML = `
-      <img src="assets/images/favicon-192.png?v=2" alt="" class="savoy-curtain-crest" />
+      <img src="/assets/images/favicon-192.png?v=2" alt="" class="savoy-curtain-crest" />
       <span class="savoy-curtain-bar"></span>
     `;
     document.body.appendChild(curtain);
@@ -540,10 +540,10 @@
     else if (ua.includes('Linux')) os = 'Linux';
 
     const rawPath = decodeURIComponent(window.location.pathname || '/');
-    const cleanPath = rawPath.split('/').slice(-1)[0] || 'index.html';
+    const cleanPath = rawPath.split('/').slice(-1)[0] || '';
     const screenSize = `${window.screen.width}×${window.screen.height}`;
     return {
-      page: cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`,
+      page: cleanPath ? (cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`) : '/',
       agent: `${browser} on ${os}`,
       screen: screenSize
     };
