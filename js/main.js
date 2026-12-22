@@ -581,8 +581,11 @@
     };
   }
 
-  document.querySelectorAll('[data-savoy-feedback-widget]').forEach((mount) => {
+  document.querySelectorAll('[data-savoy-feedback-widget]').forEach((mount, mountIdx) => {
     const env = detectClientEnv();
+    const uid = `${env.page.replace(/\W/g, '')}-${mountIdx}`;
+    const fileInputId = `savoy-fb-file-${uid}`;
+    const cameraInputId = `savoy-fb-cam-${uid}`;
     let activeTopic = 'Food & Taste';
     let selectedRating = 0;
     const attachedFiles = [];
@@ -672,17 +675,17 @@
               <span class="savoy-feedback-count" data-attach-count>0/8</span>
             </div>
             <div class="savoy-dropzone" data-fb-dropzone>
-              <input type="file" accept="image/*" multiple hidden data-fb-file />
-              <input type="file" accept="image/*" capture="environment" hidden data-fb-camera />
+              <input id="${fileInputId}" type="file" accept="image/*" multiple class="savoy-hidden-file" data-fb-file />
+              <input id="${cameraInputId}" type="file" accept="image/*" capture="environment" class="savoy-hidden-file" data-fb-camera />
               <div class="savoy-dropzone-actions">
-                <button type="button" class="savoy-attach-btn savoy-attach-btn--upload" data-fb-upload>
+                <label for="${fileInputId}" class="savoy-attach-btn savoy-attach-btn--upload" data-fb-upload role="button" tabindex="0">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   Upload files
-                </button>
-                <button type="button" class="savoy-attach-btn savoy-attach-btn--camera" data-fb-camera-btn>
+                </label>
+                <label for="${cameraInputId}" class="savoy-attach-btn savoy-attach-btn--camera" data-fb-camera-btn role="button" tabindex="0">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                   Take a photo
-                </button>
+                </label>
               </div>
               <p class="savoy-dropzone-hint">Upload files or tap Take a photo. Images up to 15 MB.</p>
               <div class="savoy-attach-previews" data-fb-previews></div>
@@ -779,7 +782,21 @@
       charCount.textContent = `${textarea.value.length}/4000`;
     });
 
-    mount.querySelector('[data-fb-upload]').addEventListener('click', () => fileInput.click());
+    const uploadLabel = mount.querySelector('[data-fb-upload]');
+    if (uploadLabel) {
+      uploadLabel.addEventListener('click', (e) => {
+        if (attachedFiles.length >= 8) {
+          e.preventDefault();
+          showToast('Maximum 8 photos attached.');
+        }
+      });
+      uploadLabel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          uploadLabel.click();
+        }
+      });
+    }
     fileInput.addEventListener('change', () => {
       addFiles(fileInput.files);
       fileInput.value = '';
@@ -909,25 +926,32 @@
       const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
         || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
-      cameraBtn.addEventListener('click', async () => {
+      cameraBtn.addEventListener('click', (e) => {
         if (attachedFiles.length >= 8) {
+          e.preventDefault();
           showToast('Maximum 8 photos attached.');
           return;
         }
-        // On mobile phones, trigger native camera directly inside the tap gesture
-        // so Android/iOS opens the real Camera app cleanly (even in in-app browsers)
+        // On mobile phones, let the native HTML <label for="..."> activate
+        // <input type="file" accept="image/*" capture="environment"> directly
+        // with zero JS .click() blocking!
         if (isMobileDevice) {
-          cameraInput.click();
           return;
         }
         if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+          e.preventDefault();
           const modal = ensureCameraModal();
           modal.classList.add('is-open');
           modal.setAttribute('aria-hidden', 'false');
           document.body.style.overflow = 'hidden';
-          await startCameraStream();
-        } else {
-          cameraInput.click();
+          startCameraStream();
+        }
+      });
+
+      cameraBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cameraBtn.click();
         }
       });
 
