@@ -348,7 +348,7 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-inline: 1.15rem;
+  padding-inline: 0.45rem;
   pointer-events: auto;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(226, 246, 249, 0.52) 52%, rgba(255, 255, 255, 0.68) 100%);
@@ -381,7 +381,7 @@ p {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #092C32;
+  background: #08292F;
   border: 1.5px solid var(--gold-500);
   display: grid;
   place-items: center;
@@ -6257,7 +6257,7 @@ html[data-theme="dark"] .savoy-rail-knob {
   }
 
   .header-inner {
-    padding-inline: 0.7rem;
+    padding-inline: 0.65rem;
     gap: 0.5rem;
   }
 
@@ -6269,8 +6269,8 @@ html[data-theme="dark"] .savoy-rail-knob {
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
   }
 
   .brand-wordmark {
