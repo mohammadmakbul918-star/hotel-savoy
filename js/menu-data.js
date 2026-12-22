@@ -17,7 +17,7 @@ window.SAVOY_MENU_CONFIG = {
   phoneDisplay: '9137611233',
   phoneHref: 'tel:+919137611233',
   whatsappNumber: '919137611233',
-  mapsUrl: 'https://maps.app.goo.gl/adqD43b2jACQRw1B7'
+  mapsUrl: 'https://maps.app.goo.gl/FRXipdxEdGwyJ8um8'
 };
 
 window.SAVOY_MENU_CATEGORIES = [
