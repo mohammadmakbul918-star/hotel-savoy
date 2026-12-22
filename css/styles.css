@@ -5520,11 +5520,11 @@ html[data-theme="dark"] .savoy-feedback-submit {
 }
 
 /* ==========================================================================
-   Global Spoon (Chamach) Custom Mouse Cursor — Large 52x52
+   Global Steel Spoon (Chamach) Custom Mouse Cursor
    ========================================================================== */
 html,
 body {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 32 32'><g transform='rotate(-45 16 16)'><path d='M13.9 12.6 L13.2 29.2 Q13.2 31.1 16 31.1 Q18.8 31.1 18.8 29.2 L18.1 12.6 Z' fill='%23DCE6E8' stroke='%23092C32' stroke-width='1.55' stroke-linejoin='round'/><ellipse cx='16' cy='7.8' rx='5.6' ry='6.6' fill='%23F4F8F9' stroke='%23092C32' stroke-width='1.55'/><ellipse cx='16' cy='8.2' rx='3.5' ry='4.5' fill='%23B4C7CC'/><path d='M13.9 5.1 Q15.2 3.8 17.2 4.5' stroke='%23FFFFFF' stroke-width='1.35' stroke-linecap='round' fill='none'/><line x1='15.5' y1='14.6' x2='15.2' y2='28.5' stroke='%23FFFFFF' stroke-width='1.0' stroke-linecap='round' opacity='0.85'/></g></svg>") 10 10, auto;
+  cursor: url("../assets/images/spoon-cursor.png?v=1") 7 12, auto;
 }
 
 a,
@@ -5544,7 +5544,7 @@ input[type="button"],
 .error-404-cloche-btn,
 .social-app-tile,
 [data-lightbox-trigger] {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 32 32'><g transform='rotate(-45 16 16)'><path d='M13.9 12.6 L13.2 29.2 Q13.2 31.1 16 31.1 Q18.8 31.1 18.8 29.2 L18.1 12.6 Z' fill='%23D8B55B' stroke='%23092C32' stroke-width='1.55' stroke-linejoin='round'/><ellipse cx='16' cy='7.8' rx='5.6' ry='6.6' fill='%23F6DE92' stroke='%23092C32' stroke-width='1.55'/><ellipse cx='16' cy='8.2' rx='3.5' ry='4.5' fill='%23B98C28'/><path d='M13.9 5.1 Q15.2 3.8 17.2 4.5' stroke='%23FFF8DB' stroke-width='1.35' stroke-linecap='round' fill='none'/><line x1='15.5' y1='14.6' x2='15.2' y2='28.5' stroke='%23FFF8DB' stroke-width='1.0' stroke-linecap='round' opacity='0.9'/></g><circle cx='6' cy='6' r='2.1' fill='%23D91C24' stroke='%23FFFFFF' stroke-width='0.9'/></svg>") 10 10, pointer;
+  cursor: url("../assets/images/spoon-cursor-pointer.png?v=1") 7 12, pointer;
 }
 
 input[type="text"],
