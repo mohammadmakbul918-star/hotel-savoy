@@ -34,9 +34,23 @@
       document.body.style.overflow = isOpen ? 'hidden' : '';
     };
 
-    navToggle.addEventListener('click', () => toggleDrawer());
+    navToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleDrawer();
+    });
     mobileDrawer.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => toggleDrawer(true));
+    });
+    mobileDrawer.addEventListener('click', (e) => {
+      if (!e.target.closest('a, button, .mobile-drawer-cta')) {
+        toggleDrawer(true);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!mobileDrawer.classList.contains('is-open')) return;
+      if (!mobileDrawer.contains(e.target) && !navToggle.contains(e.target)) {
+        toggleDrawer(true);
+      }
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && mobileDrawer.classList.contains('is-open')) {
