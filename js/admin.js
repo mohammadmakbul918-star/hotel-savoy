@@ -164,29 +164,13 @@
     }
   }
 
-  /* ---------------- Theme ---------------- */
-
-  function applyTheme(dark) {
-    document.body.classList.toggle('theme-dark', dark);
-    try {
-      localStorage.setItem('savoy-admin-theme', dark ? 'dark' : 'light');
-    } catch (e) {}
-  }
+  /* ---------------- Theme (Dark Mode Only) ---------------- */
 
   function initTheme() {
-    let dark = false;
+    document.body.classList.add('theme-dark');
     try {
-      dark = localStorage.getItem('savoy-admin-theme') === 'dark';
+      localStorage.removeItem('savoy-admin-theme');
     } catch (e) {}
-    applyTheme(dark);
-    ['theme-toggle-btn', 'login-theme-toggle'].forEach((id) => {
-      const btn = $(id);
-      if (btn) {
-        btn.addEventListener('click', () => {
-          applyTheme(!document.body.classList.contains('theme-dark'));
-        });
-      }
-    });
   }
 
   /* ---------------- Boot & Auth ---------------- */
