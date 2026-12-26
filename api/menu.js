@@ -11,6 +11,34 @@ module.exports = async (req, res) => {
     return sendJson(res, 405, { ok: false, error: 'Method not allowed' });
   }
 
+  // Handle /api/site-data rewrite cleanly inside the same function (saves Hobby function slot)
+  let reqType = (req.query && req.query.type) || '';
+  if (!reqType) {
+    try {
+      const u = new URL(req.url || '/', 'http://localhost');
+      reqType = u.searchParams.get('type') || (u.pathname.endsWith('/site-data') ? 'site' : '');
+    } catch (e) {}
+  }
+
+  if (reqType === 'site') {
+    try {
+      const doc = await getDocument('settings');
+      const cacheHeader = 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
+      if (!doc.configured || !doc.data) {
+        return sendJson(res, 200, { configured: doc.configured, hasData: false }, cacheHeader);
+      }
+      return sendJson(res, 200, {
+        configured: true,
+        hasData: true,
+        source: doc.source,
+        settings: doc.data
+      }, cacheHeader);
+    } catch (err) {
+      console.error('[api/menu?type=site] error:', err.message);
+      return sendJson(res, 200, { configured: false, hasData: false }, 'public, max-age=30');
+    }
+  }
+
   try {
     const [menuDoc, settingsDoc] = await Promise.all([
       getDocument('menu'),

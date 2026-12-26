@@ -1,6 +1,12 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/admin/login", "destination": "/api/admin/auth?action=login" },
+    { "source": "/api/admin/logout", "destination": "/api/admin/auth?action=logout" },
+    { "source": "/api/admin/session", "destination": "/api/admin/auth?action=session" },
+    { "source": "/api/site-data", "destination": "/api/menu?type=site" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
