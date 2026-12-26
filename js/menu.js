@@ -32,8 +32,8 @@
     B: 'Butter (B)'
   };
 
-  const WHATSAPP_ICON =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4.01.57.01.18.01.43-.07.67.51.25.6.84 2.05.91 2.2.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.45 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.16 1.41z"/></svg>';
+  const ORDER_ICON =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
 
   function escapeHtml(str) {
     return String(str)
@@ -175,7 +175,7 @@
                   <div class="menu-dish-price">${renderPriceHtml(item.price)}</div>
                   ${isAvailable
                     ? `<button type="button" class="btn-order-wa" data-order-item="${items.indexOf(item)}" aria-label="Order ${escapeHtml(item.name)}">
-                    ${WHATSAPP_ICON}
+                    ${ORDER_ICON}
                     <span>Order</span>
                   </button>`
                     : `<span class="btn-order-wa btn-order-wa--oos" aria-disabled="true">Unavailable</span>`}
@@ -334,7 +334,7 @@
       }
       if (lbWa) {
         if (cap) {
-          lbWa.innerHTML = `${WHATSAPP_ICON}<span>Order Now</span>`;
+          lbWa.innerHTML = `${ORDER_ICON}<span>Order Now</span>`;
           lbWa.setAttribute('data-lb-dish-name', cap);
           lbWa.hidden = false;
         } else {
@@ -515,12 +515,16 @@
   }
 
   sectionsContainer.addEventListener('click', (e) => {
-    const orderBtn = e.target.closest('[data-order-item]');
+    const orderBtn = e.target.closest('[data-order-item], [data-order-dish]');
     if (!orderBtn) return;
-    const idx = Number(orderBtn.getAttribute('data-order-item'));
-    if (items[idx]) {
-      openOrderModal(items[idx]);
+    if (orderBtn.hasAttribute('data-order-item')) {
+      const idx = Number(orderBtn.getAttribute('data-order-item'));
+      if (items[idx]) openOrderModal(items[idx]);
+      return;
     }
+    const dishName = orderBtn.getAttribute('data-order-dish') || '';
+    const found = items.find((it) => it.name === dishName);
+    if (found) openOrderModal(found);
   });
 
   if (orderModal && orderForm) {
