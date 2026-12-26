@@ -185,6 +185,17 @@
 
       const text = `Hi, I found Hotel Savoy on your website and want to know more.\nName: ${name}\nPhone: ${phone}\nEnquiry: ${message}`;
       const url = `${WHATSAPP_BASE}?text=${encodeURIComponent(text)}`;
+
+      // Save enquiry to Admin Panel backend (non-blocking)
+      try {
+        fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ name, phone, message, source: 'contact-page' })
+        }).catch(() => {});
+      } catch (err) {}
+
       window.open(url, '_blank', 'noopener,noreferrer');
     });
   }
@@ -449,6 +460,355 @@
     document.addEventListener('pointerenter', onIntent, { capture: true, passive: true });
     document.addEventListener('touchstart', onIntent, { capture: true, passive: true });
     document.addEventListener('focusin', onIntent, { capture: true, passive: true });
+  })();
+
+  /* ------------------------------------------------------------
+     8b. Gliding Gold Nav Indicator & Directional Page Transitions
+     ------------------------------------------------------------ */
+  (function initNavPageTransitions() {
+    const STORAGE_KEY = 'savoy-nav-transition';
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mainEl = document.querySelector('main');
+    const navList = document.querySelector('.nav-links');
+    const navLinks = navList ? Array.from(navList.querySelectorAll('a[href]')) : [];
+
+    // Canonical path normalizer so "/", "/index.html", "/menu/" match cleanly
+    function normPath(pathname) {
+      let p = (pathname || '/').replace(/\/index\.html$/i, '/').replace(/\.html$/i, '');
+      if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+      return p || '/';
+    }
+
+    function getNavIndexByHref(anchor) {
+      if (!anchor || !anchor.href) return -1;
+      try {
+        const targetPath = normPath(new URL(anchor.href, window.location.href).pathname);
+        return navLinks.findIndex((a) => normPath(new URL(a.href, window.location.href).pathname) === targetPath);
+      } catch (err) {
+        return -1;
+      }
+    }
+
+    // Create top shimmer progress bar
+    const progressBar = document.createElement('div');
+    progressBar.className = 'savoy-nav-progress';
+    progressBar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(progressBar);
+
+    let progressFinishTimer = null;
+    function finishProgressBar() {
+      progressBar.classList.remove('is-loading', 'is-arriving');
+      void progressBar.offsetWidth;
+      progressBar.classList.add('is-finishing');
+      clearTimeout(progressFinishTimer);
+      progressFinishTimer = setTimeout(() => {
+        progressBar.classList.remove('is-finishing');
+      }, 520);
+    }
+
+    // Setup gliding pill + gold underline inside .nav-links
+    let glidePill = null;
+    let glideBar = null;
+    let activeLink = navList ? navList.querySelector('a.is-active') : null;
+    let activeIndex = activeLink ? navLinks.indexOf(activeLink) : -1;
+    let isNavigating = false;
+
+    if (navList && navLinks.length) {
+      navList.classList.add('has-glider');
+
+      glidePill = document.createElement('span');
+      glidePill.className = 'nav-glide-pill';
+      glidePill.setAttribute('aria-hidden', 'true');
+
+      glideBar = document.createElement('span');
+      glideBar.className = 'nav-glide-bar';
+      glideBar.setAttribute('aria-hidden', 'true');
+
+      navList.appendChild(glidePill);
+      navList.appendChild(glideBar);
+    }
+
+    function measureLink(link) {
+      if (!navList || !link) return null;
+      const listRect = navList.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      if (!linkRect.width) return null;
+      return {
+        left: linkRect.left - listRect.left,
+        width: linkRect.width
+      };
+    }
+
+    function moveGliderTo(link, options) {
+      if (!glideBar || !glidePill || !link) return;
+      const opts = options || {};
+      const m = measureLink(link);
+      if (!m) return;
+
+      const padX = 11;
+      if (opts.instant) {
+        glideBar.classList.add('is-instant');
+        glidePill.classList.add('is-instant');
+      }
+
+      glideBar.style.width = `${m.width.toFixed(1)}px`;
+      glideBar.style.transform = `translate3d(${m.left.toFixed(1)}px, 0, 0)`;
+      glideBar.classList.add('is-visible');
+
+      glidePill.style.width = `${(m.width + padX * 2).toFixed(1)}px`;
+      glidePill.style.transform = `translate3d(${(m.left - padX).toFixed(1)}px, -50%, 0)`;
+      glidePill.classList.add('is-visible');
+      glidePill.classList.toggle('is-hovered', Boolean(opts.hovered));
+      glideBar.classList.toggle('is-traveling', Boolean(opts.traveling));
+
+      if (opts.instant) {
+        void glideBar.offsetWidth;
+        glideBar.classList.remove('is-instant');
+        glidePill.classList.remove('is-instant');
+      }
+    }
+
+    function hideGlider() {
+      if (glideBar) glideBar.classList.remove('is-visible', 'is-traveling');
+      if (glidePill) glidePill.classList.remove('is-visible', 'is-hovered');
+    }
+
+    // Read pending transition state from previous page click
+    let incomingState = null;
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        sessionStorage.removeItem(STORAGE_KEY);
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.ts === 'number' && Date.now() - parsed.ts < 4000) {
+          incomingState = parsed;
+        }
+      }
+    } catch (err) {
+      incomingState = null;
+    }
+
+    // Play incoming page directional entrance + glide underline from previous link
+    function clearEnterClasses() {
+      if (mainEl) {
+        mainEl.classList.remove('savoy-page-enter-right', 'savoy-page-enter-left');
+      }
+      document.body.classList.remove('savoy-is-entering');
+    }
+
+    if (incomingState && !reduceMotion) {
+      const dir = incomingState.dir === 'left' ? 'left' : 'right';
+
+      // Finish the golden top progress bar smoothly on arrival
+      progressBar.classList.add('is-arriving');
+      void progressBar.offsetWidth;
+      requestAnimationFrame(() => {
+        finishProgressBar();
+      });
+
+      if (mainEl) {
+        document.body.classList.add('savoy-is-entering');
+        mainEl.classList.add(dir === 'left' ? 'savoy-page-enter-left' : 'savoy-page-enter-right');
+        const onEnterEnd = (e) => {
+          if (e.target !== mainEl) return;
+          clearEnterClasses();
+        };
+        mainEl.addEventListener('animationend', onEnterEnd, { once: true });
+        setTimeout(clearEnterClasses, 700);
+      }
+
+      // Slide the gold bar & pill from the previous page's link to the active link
+      if (activeLink) {
+        const fromLink =
+          typeof incomingState.fromIndex === 'number' &&
+          incomingState.fromIndex >= 0 &&
+          incomingState.fromIndex < navLinks.length
+            ? navLinks[incomingState.fromIndex]
+            : null;
+
+        if (fromLink && fromLink !== activeLink) {
+          moveGliderTo(fromLink, { instant: true, traveling: true });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              moveGliderTo(activeLink, { traveling: true });
+              setTimeout(() => {
+                if (glideBar) glideBar.classList.remove('is-traveling');
+              }, 460);
+            });
+          });
+        } else {
+          moveGliderTo(activeLink, { instant: true });
+        }
+      }
+    } else if (activeLink) {
+      moveGliderTo(activeLink, { instant: true });
+    }
+
+    // Hover & focus tracking across desktop nav items
+    if (navList && navLinks.length) {
+      navLinks.forEach((link) => {
+        link.addEventListener('pointerenter', () => {
+          if (isNavigating) return;
+          moveGliderTo(link, { hovered: link !== activeLink });
+        });
+        link.addEventListener('focus', () => {
+          if (isNavigating) return;
+          moveGliderTo(link, { hovered: link !== activeLink });
+        });
+      });
+
+      navList.addEventListener('pointerleave', () => {
+        if (isNavigating) return;
+        if (activeLink) {
+          moveGliderTo(activeLink, { hovered: false });
+        } else {
+          hideGlider();
+        }
+      });
+
+      navList.addEventListener('focusout', (e) => {
+        if (isNavigating) return;
+        if (e.relatedTarget && navList.contains(e.relatedTarget)) return;
+        if (activeLink) {
+          moveGliderTo(activeLink, { hovered: false });
+        } else {
+          hideGlider();
+        }
+      });
+    }
+
+    // Keep glider perfectly aligned after web fonts load or viewport resizes
+    let resizeRaf = 0;
+    function syncGliderInstant() {
+      if (isNavigating) return;
+      if (activeLink && window.innerWidth >= 900) {
+        moveGliderTo(activeLink, { instant: true });
+      }
+    }
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(syncGliderInstant);
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncGliderInstant).catch(() => {});
+    }
+    if (typeof ResizeObserver === 'function' && navList) {
+      const ro = new ResizeObserver(syncGliderInstant);
+      ro.observe(navList);
+    }
+
+    // Reset page state cleanly on browser back/forward (bfcache restore)
+    window.addEventListener('pageshow', (e) => {
+      isNavigating = false;
+      if (mainEl) {
+        mainEl.classList.remove('savoy-page-exit-left', 'savoy-page-exit-right');
+      }
+      document.body.classList.remove('savoy-is-leaving');
+      document.querySelectorAll('.mobile-drawer a.is-navigating').forEach((el) => {
+        el.classList.remove('is-navigating');
+      });
+      if (e.persisted) {
+        clearEnterClasses();
+        progressBar.classList.remove('is-loading', 'is-arriving', 'is-finishing');
+        if (activeLink) moveGliderTo(activeLink, { instant: true });
+      }
+    });
+
+    // Check if an anchor click should run our smooth page transition
+    function isTransitionableClick(e, anchor) {
+      if (!anchor || !anchor.href) return false;
+      if (e.defaultPrevented) return false;
+      if (e.button !== 0) return false;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+      if (!window.location.protocol.startsWith('http')) return false;
+      const raw = (anchor.getAttribute('href') || '').trim();
+      if (!raw || raw.startsWith('#') || raw.startsWith('tel:') || raw.startsWith('mailto:') || raw.startsWith('javascript:')) {
+        return false;
+      }
+      if ((anchor.getAttribute('target') || '').toLowerCase() === '_blank') return false;
+      if (anchor.hasAttribute('download')) return false;
+      let targetUrl;
+      try {
+        targetUrl = new URL(anchor.href, window.location.href);
+      } catch (err) {
+        return false;
+      }
+      if (targetUrl.origin !== window.location.origin) return false;
+      if (normPath(targetUrl.pathname) === normPath(window.location.pathname)) {
+        return false;
+      }
+      return true;
+    }
+
+    // Intercept clicks on primary header nav, mobile drawer, and brand logo
+    document.addEventListener('click', (e) => {
+      if (reduceMotion || isNavigating) return;
+      const anchor = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('.nav-links a[href], .mobile-drawer a.mobile-link[href], .site-header .brand[href]')
+        : null;
+      if (!isTransitionableClick(e, anchor)) return;
+
+      e.preventDefault();
+      isNavigating = true;
+
+      const targetUrl = anchor.href;
+      const targetIndex = getNavIndexByHref(anchor);
+      const fromIndex = activeIndex;
+
+      // Determine horizontal direction based on heading-line order
+      let dir = 'right';
+      if (fromIndex >= 0 && targetIndex >= 0) {
+        dir = targetIndex < fromIndex ? 'left' : 'right';
+      } else if (targetIndex === 0) {
+        dir = 'left';
+      }
+
+      // Persist transition info for the destination page
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            dir,
+            fromIndex,
+            toIndex: targetIndex,
+            ts: Date.now()
+          })
+        );
+      } catch (err) {
+        // Ignore storage restrictions
+      }
+
+      // Immediately glide the gold underline & pill to the target nav link
+      if (targetIndex >= 0 && navLinks[targetIndex]) {
+        navLinks.forEach((lnk) => lnk.classList.toggle('is-active', lnk === navLinks[targetIndex]));
+        moveGliderTo(navLinks[targetIndex], { traveling: true, hovered: false });
+      } else if (anchor.classList.contains('brand') && navLinks[0]) {
+        navLinks.forEach((lnk) => lnk.classList.toggle('is-active', lnk === navLinks[0]));
+        moveGliderTo(navLinks[0], { traveling: true, hovered: false });
+      }
+
+      // Highlight mobile drawer link if tapped on mobile
+      if (anchor.classList.contains('mobile-link')) {
+        anchor.classList.add('is-navigating');
+      }
+
+      // Kick off top shimmer progress bar
+      progressBar.classList.remove('is-finishing');
+      void progressBar.offsetWidth;
+      progressBar.classList.add('is-loading');
+
+      // Slide & fade out current page content smoothly
+      if (mainEl) {
+        clearEnterClasses();
+        document.body.classList.add('savoy-is-leaving');
+        mainEl.classList.add(dir === 'left' ? 'savoy-page-exit-right' : 'savoy-page-exit-left');
+      }
+
+      // Navigate once the crisp exit beats complete
+      window.setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 215);
+    });
   })();
 
   /* ------------------------------------------------------------
@@ -1035,5 +1395,60 @@
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate, { passive: true });
     updateRail();
+  })();
+
+  /* ------------------------------------------------------------
+     Live Admin Site Settings & Announcement Banner Sync
+     ------------------------------------------------------------ */
+  (function syncLiveSiteSettings() {
+    if (typeof fetch !== 'function') return;
+    fetch('/api/site-data', { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.configured || !data.hasData || !data.settings) return;
+        const s = data.settings;
+
+        // Render top announcement banner if enabled by admin
+        const b = s.banner;
+        if (b && b.enabled && b.text && !document.querySelector('.savoy-announcement-bar')) {
+          const bar = document.createElement('div');
+          const tone = b.tone === 'teal' || b.tone === 'red' ? b.tone : 'gold';
+          bar.className = `savoy-announcement-bar savoy-announcement-bar--${tone}`;
+          bar.setAttribute('role', 'region');
+          bar.setAttribute('aria-label', 'Hotel Savoy Announcement');
+
+          const msgSpan = document.createElement('span');
+          msgSpan.textContent = b.text;
+          bar.appendChild(msgSpan);
+
+          if (b.link && b.linkLabel) {
+            const linkEl = document.createElement('a');
+            linkEl.href = b.link;
+            linkEl.className = 'savoy-announcement-cta';
+            linkEl.textContent = b.linkLabel;
+            bar.appendChild(linkEl);
+          }
+
+          const siteHeader = document.querySelector('.site-header');
+          if (siteHeader && siteHeader.parentNode) {
+            siteHeader.parentNode.insertBefore(bar, siteHeader);
+          } else {
+            document.body.insertBefore(bar, document.body.firstChild);
+          }
+        }
+
+        // Sync phone / WhatsApp links when changed in Admin Settings
+        if (s.whatsappNumber) {
+          document.querySelectorAll('a[href^="https://wa.me/"]').forEach((a) => {
+            a.href = a.href.replace(/^https:\/\/wa\.me\/\d+/, `https://wa.me/${s.whatsappNumber}`);
+          });
+        }
+        if (s.phoneHref) {
+          document.querySelectorAll('a[href^="tel:"]').forEach((a) => {
+            a.href = s.phoneHref;
+          });
+        }
+      })
+      .catch(() => {});
   })();
 })();

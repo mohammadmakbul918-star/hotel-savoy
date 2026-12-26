@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
-Sitemap: https://www.hotelsavoykasara.example/sitemap.xml
+Sitemap: https://hotel-savoy.vercel.app/sitemap.xml

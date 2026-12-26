@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hotel Savoy — Admin Panel</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48.png?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/images/favicon-192.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png?v=2" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <!-- Auth Loading Overlay -->
+  <div id="auth-loading" class="adm-boot">
+    <div class="adm-boot-card">
+      <img src="/assets/images/hotel-savoy-mark-teal.png" alt="Hotel Savoy" class="adm-boot-logo" />
+      <p>Loading Hotel Savoy Admin…</p>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <section id="login-view" class="adm-login" hidden>
+    <div class="adm-login-card">
+      <div class="adm-login-brand">
+        <span class="adm-brand-mark">
+          <img src="/assets/images/hotel-savoy-mark-teal.png" alt="Hotel Savoy emblem" />
+        </span>
+        <div>
+          <img src="/assets/images/hotel-savoy-wordmark.png" alt="Hotel Savoy" class="adm-wordmark adm-wordmark--light" />
+          <img src="/assets/images/hotel-savoy-wordmark-light.png" alt="Hotel Savoy" class="adm-wordmark adm-wordmark--dark" />
+          <p class="adm-login-sub">Admin Dashboard · Kasara Ghat</p>
+        </div>
+      </div>
+
+      <h1>Sign in to Admin</h1>
+      <p class="adm-muted">Manage live menu dishes, prices, availability, announcement banner, hotel contact details, and guest enquiries.</p>
+
+      <div id="login-setup-alert" class="adm-alert adm-alert--warn" hidden>
+        <strong>Setup Required:</strong> Add <code>ADMIN_PASSWORD</code> in <em>Vercel Dashboard → Project Settings → Environment Variables</em> and redeploy to enable login.
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="adm-field">
+          <label for="admin-password">Admin Password</label>
+          <div class="adm-pwd-wrap">
+            <input id="admin-password" type="password" autocomplete="current-password" placeholder="Enter your admin password" required />
+            <button type="button" id="toggle-pwd-btn" class="adm-pwd-toggle" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div id="login-error" class="adm-alert adm-alert--error" hidden></div>
+        <button type="submit" id="login-submit" class="adm-btn adm-btn--primary adm-btn--full">
+          Unlock Admin Panel
+        </button>
+      </form>
+
+      <div class="adm-login-footer">
+        <a href="/" class="adm-link">&larr; Back to Hotel Savoy Website</a>
+        <button type="button" id="login-theme-toggle" class="adm-icon-btn" title="Toggle Dark / Light Mode" aria-label="Toggle theme">◐</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Admin App -->
+  <div id="admin-app" class="adm-shell" hidden>
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="adm-backdrop" hidden></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="adm-sidebar" aria-label="Admin navigation">
+      <div class="adm-sidebar-brand">
+        <span class="adm-brand-mark adm-brand-mark--sidebar">
+          <img src="/assets/images/hotel-savoy-mark-teal.png" alt="Hotel Savoy" />
+        </span>
+        <div>
+          <img src="/assets/images/hotel-savoy-wordmark-light.png" alt="Hotel Savoy" class="adm-sidebar-wordmark" />
+          <span class="adm-sidebar-tag">Admin Panel</span>
+        </div>
+      </div>
+
+      <nav class="adm-nav">
+        <button type="button" class="adm-nav-item is-active" data-tab="overview">
+          <span class="adm-nav-icon" aria-hidden="true">◈</span>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="adm-nav-item" data-tab="menu">
+          <span class="adm-nav-icon" aria-hidden="true">▤</span>
+          <span>Menu Dishes</span>
+          <span class="adm-nav-badge" id="badge-dishes">0</span>
+        </button>
+        <button type="button" class="adm-nav-item" data-tab="categories">
+          <span class="adm-nav-icon" aria-hidden="true">▦</span>
+          <span>Categories</span>
+          <span class="adm-nav-badge" id="badge-cats">0</span>
+        </button>
+        <button type="button" class="adm-nav-item" data-tab="enquiries">
+          <span class="adm-nav-icon" aria-hidden="true">✉</span>
+          <span>Enquiries</span>
+          <span class="adm-nav-badge adm-nav-badge--gold" id="badge-enquiries">0</span>
+        </button>
+        <button type="button" class="adm-nav-item" data-tab="settings">
+          <span class="adm-nav-icon" aria-hidden="true">⚙</span>
+          <span>Settings &amp; Banner</span>
+        </button>
+        <button type="button" class="adm-nav-item" data-tab="backup">
+          <span class="adm-nav-icon" aria-hidden="true">⇅</span>
+          <span>Backup &amp; Setup</span>
+        </button>
+      </nav>
+
+      <div class="adm-sidebar-foot">
+        <a href="/menu" target="_blank" rel="noopener noreferrer" class="adm-side-link">View Live Menu &nearr;</a>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="adm-side-link">View Website &nearr;</a>
+        <button type="button" id="logout-btn" class="adm-btn adm-btn--ghost-light adm-btn--sm adm-btn--full">Log Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="adm-main">
+      <!-- Topbar -->
+      <header class="adm-topbar">
+        <div class="adm-topbar-left">
+          <button type="button" id="mobile-menu-btn" class="adm-icon-btn adm-mobile-only" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="page-title" class="adm-page-title">Overview</h1>
+            <p id="page-subtitle" class="adm-page-sub">Hotel Savoy · Live Cloud Management</p>
+          </div>
+        </div>
+        <div class="adm-topbar-right">
+          <span id="unsaved-pill" class="adm-status-pill adm-status-pill--warn" hidden>Unsaved Changes</span>
+          <button type="button" id="save-menu-btn" class="adm-btn adm-btn--gold adm-btn--sm" hidden>
+            Save Menu Live
+          </button>
+          <button type="button" id="theme-toggle-btn" class="adm-icon-btn" title="Toggle Dark / Light Mode" aria-label="Toggle theme">◐</button>
+        </div>
+      </header>
+
+      <!-- Storage Notice Banner -->
+      <div id="storage-banner" class="adm-banner" hidden></div>
+
+      <!-- Content Panels -->
+      <main class="adm-content">
+        <!-- 1. OVERVIEW -->
+        <section id="panel-overview" class="adm-panel is-active">
+          <div class="adm-kpi-grid">
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Total Dishes</span>
+              <strong id="kpi-total" class="adm-kpi-value">0</strong>
+              <span class="adm-kpi-meta" id="kpi-cats-meta">0 categories</span>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Veg / Non-Veg</span>
+              <strong id="kpi-diet" class="adm-kpi-value">0 / 0</strong>
+              <span class="adm-kpi-meta"><span class="adm-dot adm-dot--veg"></span> Veg &nbsp;<span class="adm-dot adm-dot--nonveg"></span> Non-Veg</span>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Out of Stock</span>
+              <strong id="kpi-oos" class="adm-kpi-value">0</strong>
+              <span class="adm-kpi-meta" id="kpi-special-meta">0 chef specials</span>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">New Enquiries</span>
+              <strong id="kpi-enquiries" class="adm-kpi-value">0</strong>
+              <span class="adm-kpi-meta" id="kpi-enq-meta">Total 0 received</span>
+            </div>
+          </div>
+
+          <div class="adm-two-col">
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Quick Actions</h2>
+              </div>
+              <div class="adm-quick-actions">
+                <button type="button" class="adm-action-tile" data-action="add-dish">
+                  <span class="adm-action-ico">+</span>
+                  <strong>Add New Dish</strong>
+                  <small>Add item, price &amp; photo</small>
+                </button>
+                <button type="button" class="adm-action-tile" data-goto="menu">
+                  <span class="adm-action-ico">₹</span>
+                  <strong>Update Prices</strong>
+                  <small>Search &amp; edit any dish</small>
+                </button>
+                <button type="button" class="adm-action-tile" data-goto="settings">
+                  <span class="adm-action-ico">★</span>
+                  <strong>Edit Banner</strong>
+                  <small>Holiday / offer notice</small>
+                </button>
+                <button type="button" class="adm-action-tile" data-action="download-js">
+                  <span class="adm-action-ico">↓</span>
+                  <strong>Export menu-data.js</strong>
+                  <small>Offline backup file</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Cloud &amp; Storage Status</h2>
+                <button type="button" class="adm-btn adm-btn--outline adm-btn--xs" data-goto="backup">Details</button>
+              </div>
+              <ul id="overview-status-list" class="adm-status-list"></ul>
+              <div id="overview-seed-box" class="adm-seed-box" hidden>
+                <p>No cloud menu saved yet. Load the current Hotel Savoy menu (all categories &amp; dishes) so you can start editing right away.</p>
+                <button type="button" id="overview-seed-btn" class="adm-btn adm-btn--primary adm-btn--sm">Import Default Menu Now</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <div class="adm-card-head">
+              <h2>Recent Enquiries</h2>
+              <button type="button" class="adm-btn adm-btn--outline adm-btn--xs" data-goto="enquiries">View All</button>
+            </div>
+            <div id="overview-enquiries" class="adm-mini-list">
+              <p class="adm-muted">No enquiries yet.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MENU DISHES -->
+        <section id="panel-menu" class="adm-panel">
+          <div class="adm-toolbar">
+            <div class="adm-search-box">
+              <input type="search" id="dish-search" placeholder="Search dish name, subgroup, or category…" />
+            </div>
+            <select id="filter-category" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="filter-diet" aria-label="Filter by diet">
+              <option value="all">All Diets</option>
+              <option value="veg">Veg Only</option>
+              <option value="non-veg">Non-Veg Only</option>
+            </select>
+            <select id="filter-avail" aria-label="Filter by stock status">
+              <option value="all">All Status</option>
+              <option value="in">In Stock</option>
+              <option value="out">Out of Stock</option>
+              <option value="special">Chef Specials</option>
+            </select>
+            <button type="button" id="add-dish-btn" class="adm-btn adm-btn--primary">+ Add Dish</button>
+          </div>
+
+          <div class="adm-list-meta">
+            <span id="dish-count-label">Showing 0 dishes</span>
+            <span id="menu-last-saved" class="adm-muted"></span>
+          </div>
+
+          <div class="adm-card adm-card--table">
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Dish</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Special</th>
+                    <th>Stock</th>
+                    <th class="adm-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dishes-tbody"></tbody>
+              </table>
+            </div>
+            <div id="dishes-empty" class="adm-empty" hidden>
+              <p>No dishes match your filter.</p>
+              <button type="button" id="reset-dish-filters" class="adm-btn adm-btn--outline adm-btn--sm">Reset Filters</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. CATEGORIES -->
+        <section id="panel-categories" class="adm-panel">
+          <div class="adm-toolbar adm-toolbar--spread">
+            <p class="adm-muted">Organize menu tabs and section order. Moving a category up/down updates its position on the live menu page.</p>
+            <button type="button" id="add-cat-btn" class="adm-btn adm-btn--primary">+ Add Category</button>
+          </div>
+          <div id="categories-grid" class="adm-cat-grid"></div>
+        </section>
+
+        <!-- 4. ENQUIRIES -->
+        <section id="panel-enquiries" class="adm-panel">
+          <div class="adm-toolbar adm-toolbar--spread">
+            <div class="adm-chip-group" id="enq-filter-chips">
+              <button type="button" class="adm-chip is-active" data-enq-status="all">All</button>
+              <button type="button" class="adm-chip" data-enq-status="new">New</button>
+              <button type="button" class="adm-chip" data-enq-status="contacted">Contacted</button>
+              <button type="button" class="adm-chip" data-enq-status="completed">Completed</button>
+            </div>
+            <button type="button" id="refresh-enq-btn" class="adm-btn adm-btn--outline adm-btn--sm">Refresh</button>
+          </div>
+          <div id="enquiries-container" class="adm-enq-list"></div>
+        </section>
+
+        <!-- 5. SETTINGS & BANNER -->
+        <section id="panel-settings" class="adm-panel">
+          <form id="settings-form" class="adm-settings-grid">
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Hotel Contact &amp; Details</h2>
+              </div>
+              <div class="adm-field">
+                <label for="set-phone-display">Phone Number (Display)</label>
+                <input id="set-phone-display" type="text" placeholder="9137611233" required />
+              </div>
+              <div class="adm-field">
+                <label for="set-whatsapp">WhatsApp Number (with country code)</label>
+                <input id="set-whatsapp" type="text" placeholder="919137611233" required />
+                <small class="adm-help">Digits only, e.g. <code>919137611233</code></small>
+              </div>
+              <div class="adm-field">
+                <label for="set-maps-url">Google Maps Link</label>
+                <input id="set-maps-url" type="url" placeholder="https://maps.app.goo.gl/..." />
+              </div>
+              <div class="adm-field">
+                <label for="set-hours">Business Hours Label</label>
+                <input id="set-hours" type="text" placeholder="Open 24/7 (24 Hours)" />
+              </div>
+              <div class="adm-field">
+                <label for="set-address">Address</label>
+                <textarea id="set-address" rows="2"></textarea>
+              </div>
+              <div class="adm-field">
+                <label for="set-room-note">Room Tariff / Special Note (Optional)</label>
+                <input id="set-room-note" type="text" placeholder="e.g. AC Family Dining & Highway Parking 24/7" />
+              </div>
+            </div>
+
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Top Announcement Banner</h2>
+                <label class="adm-switch">
+                  <input id="set-banner-enabled" type="checkbox" />
+                  <span class="adm-switch-slider"></span>
+                </label>
+              </div>
+              <p class="adm-muted" style="margin-top:-0.4rem;">Show a sleek announcement bar across the top of the Hotel Savoy website for offers, festival specials, or holiday timings.</p>
+
+              <div class="adm-field">
+                <label for="set-banner-text">Banner Message</label>
+                <input id="set-banner-text" type="text" placeholder="e.g. Weekend Special: Live Tandoori Platter & Fresh Chai 24/7!" />
+              </div>
+              <div class="adm-field-row">
+                <div class="adm-field">
+                  <label for="set-banner-link-label">Button Text (optional)</label>
+                  <input id="set-banner-link-label" type="text" placeholder="View Menu" />
+                </div>
+                <div class="adm-field">
+                  <label for="set-banner-link">Button Link (optional)</label>
+                  <input id="set-banner-link" type="text" placeholder="/menu" />
+                </div>
+              </div>
+              <div class="adm-field">
+                <label for="set-banner-tone">Banner Color Style</label>
+                <select id="set-banner-tone">
+                  <option value="gold">Heritage Gold (Luxury)</option>
+                  <option value="teal">Deep Teal (Classic)</option>
+                  <option value="red">Savoy Red (Urgent / Offer)</option>
+                </select>
+              </div>
+
+              <div class="adm-field">
+                <label>Live Preview</label>
+                <div id="banner-preview" class="adm-banner-preview is-gold">
+                  <span>Weekend Special: Live Tandoori Platter &amp; Fresh Chai 24/7!</span>
+                  <span class="adm-banner-preview-btn">View Menu</span>
+                </div>
+              </div>
+
+              <div class="adm-form-actions">
+                <button type="submit" id="save-settings-btn" class="adm-btn adm-btn--primary adm-btn--full">
+                  Save Settings &amp; Banner
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- 6. BACKUP & SETUP -->
+        <section id="panel-backup" class="adm-panel">
+          <div class="adm-two-col">
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Vercel Storage &amp; Env Guide</h2>
+              </div>
+              <ul id="backup-status-list" class="adm-status-list"></ul>
+              <div class="adm-guide-box">
+                <h3>Quick Vercel Setup (Free Tier)</h3>
+                <ol>
+                  <li>In <strong>Vercel Dashboard → Settings → Environment Variables</strong>, add <code>ADMIN_PASSWORD</code> (and optionally <code>ADMIN_SESSION_SECRET</code>).</li>
+                  <li>For live Menu, Settings &amp; private Enquiries, open <strong>Storage → Create / Marketplace → Upstash Redis</strong> and connect it to this project.</li>
+                  <li>For uploading dish photos directly from Admin, add a <strong>Vercel Blob</strong> store (sets <code>BLOB_READ_WRITE_TOKEN</code>).</li>
+                  <li>Redeploy once after adding variables or storage — Admin goes fully live automatically!</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="adm-card">
+              <div class="adm-card-head">
+                <h2>Data Tools &amp; Backups</h2>
+              </div>
+              <div class="adm-stack">
+                <div class="adm-tool-row">
+                  <div>
+                    <strong>Import Default Website Menu</strong>
+                    <small>Loads dishes &amp; categories from <code>js/menu-data.js</code> into the editor.</small>
+                  </div>
+                  <button type="button" id="backup-seed-btn" class="adm-btn adm-btn--outline adm-btn--sm">Import Default</button>
+                </div>
+                <div class="adm-tool-row">
+                  <div>
+                    <strong>Download <code>menu-data.js</code></strong>
+                    <small>Save a ready-to-deploy static JS file for Hotel Savoy.</small>
+                  </div>
+                  <button type="button" id="export-js-btn" class="adm-btn adm-btn--gold adm-btn--sm">Download JS</button>
+                </div>
+                <div class="adm-tool-row">
+                  <div>
+                    <strong>Export JSON Backup</strong>
+                    <small>Download all categories &amp; dishes as JSON.</small>
+                  </div>
+                  <button type="button" id="export-json-btn" class="adm-btn adm-btn--outline adm-btn--sm">Export JSON</button>
+                </div>
+                <div class="adm-tool-row">
+                  <div>
+                    <strong>Restore from JSON Backup</strong>
+                    <small>Upload a previously exported menu JSON file.</small>
+                  </div>
+                  <label class="adm-btn adm-btn--outline adm-btn--sm adm-file-label">
+                    Import JSON
+                    <input type="file" id="import-json-input" accept="application/json,.json" hidden />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Dish Add / Edit Modal -->
+  <div id="dish-modal" class="adm-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="dish-modal-title">
+    <div class="adm-modal-card">
+      <div class="adm-modal-head">
+        <h2 id="dish-modal-title">Add Dish</h2>
+        <button type="button" class="adm-icon-btn" data-close-modal="dish-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="dish-form">
+        <input type="hidden" id="dish-index" value="-1" />
+        <div class="adm-field">
+          <label for="dish-name">Dish Name *</label>
+          <input id="dish-name" type="text" placeholder="e.g. Paneer Butter Masala" required />
+        </div>
+        <div class="adm-field-row">
+          <div class="adm-field">
+            <label for="dish-category">Category *</label>
+            <select id="dish-category" required></select>
+          </div>
+          <div class="adm-field">
+            <label for="dish-subgroup">Sub-Group (optional)</label>
+            <input id="dish-subgroup" type="text" placeholder="e.g. Scoops, Sticks & Bars" />
+          </div>
+        </div>
+
+        <div class="adm-field-row">
+          <div class="adm-field">
+            <label>Diet Type</label>
+            <div class="adm-radio-pills">
+              <label class="adm-radio-pill">
+                <input type="radio" name="dish-veg" value="true" checked />
+                <span><i class="adm-dot adm-dot--veg"></i> Veg</span>
+              </label>
+              <label class="adm-radio-pill">
+                <input type="radio" name="dish-veg" value="false" />
+                <span><i class="adm-dot adm-dot--nonveg"></i> Non-Veg</span>
+              </label>
+            </div>
+          </div>
+          <div class="adm-field">
+            <label>Flags</label>
+            <div class="adm-check-row">
+              <label><input type="checkbox" id="dish-special" /> ★ Chef's Special</label>
+              <label><input type="checkbox" id="dish-available" checked /> In Stock</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-field">
+          <label for="dish-price-type">Price Format</label>
+          <select id="dish-price-type">
+            <option value="single">Single Price (₹)</option>
+            <option value="hf">Half / Full (H / F)</option>
+            <option value="pb">Plain / Butter (P / B)</option>
+            <option value="b">Butter Only (B)</option>
+            <option value="text">Custom Text (e.g. MRP / At Counter)</option>
+          </select>
+        </div>
+
+        <div id="price-single-wrap" class="adm-field">
+          <label for="dish-price-single">Price (₹)</label>
+          <input id="dish-price-single" type="number" min="0" step="1" placeholder="220" />
+        </div>
+        <div id="price-hf-wrap" class="adm-field-row" hidden>
+          <div class="adm-field">
+            <label for="dish-price-h">Half (₹)</label>
+            <input id="dish-price-h" type="number" min="0" step="1" placeholder="250" />
+          </div>
+          <div class="adm-field">
+            <label for="dish-price-f">Full (₹)</label>
+            <input id="dish-price-f" type="number" min="0" step="1" placeholder="420" />
+          </div>
+        </div>
+        <div id="price-pb-wrap" class="adm-field-row" hidden>
+          <div class="adm-field">
+            <label for="dish-price-p">Plain (₹)</label>
+            <input id="dish-price-p" type="number" min="0" step="1" placeholder="20" />
+          </div>
+          <div class="adm-field">
+            <label for="dish-price-b">Butter (₹)</label>
+            <input id="dish-price-b" type="number" min="0" step="1" placeholder="25" />
+          </div>
+        </div>
+        <div id="price-b-wrap" class="adm-field" hidden>
+          <label for="dish-price-bo">Butter Price (₹)</label>
+          <input id="dish-price-bo" type="number" min="0" step="1" placeholder="40" />
+        </div>
+        <div id="price-text-wrap" class="adm-field" hidden>
+          <label for="dish-price-text">Custom Price Text</label>
+          <input id="dish-price-text" type="text" placeholder="MRP / At Counter" />
+        </div>
+
+        <div class="adm-field">
+          <label for="dish-photo">Photo Path / URL (optional)</label>
+          <div class="adm-upload-row">
+            <input id="dish-photo" type="text" placeholder="assets/images/menu/dishes/..." />
+            <label class="adm-btn adm-btn--outline adm-btn--sm adm-file-label" id="upload-photo-label">
+              Upload
+              <input type="file" id="dish-photo-file" accept="image/jpeg,image/png,image/webp,image/avif" hidden />
+            </label>
+          </div>
+          <small id="upload-hint" class="adm-help">Paste an image path/URL, or upload directly when Vercel Blob is connected.</small>
+          <div id="dish-photo-preview-wrap" class="adm-img-preview-wrap" hidden>
+            <img id="dish-photo-preview" alt="Dish preview" />
+            <button type="button" id="clear-dish-photo" class="adm-btn adm-btn--outline adm-btn--xs">Remove Photo</button>
+          </div>
+        </div>
+
+        <div class="adm-modal-foot">
+          <button type="button" class="adm-btn adm-btn--outline" data-close-modal="dish-modal">Cancel</button>
+          <button type="submit" class="adm-btn adm-btn--primary">Save Dish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Add / Edit Modal -->
+  <div id="cat-modal" class="adm-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+    <div class="adm-modal-card adm-modal-card--sm">
+      <div class="adm-modal-head">
+        <h2 id="cat-modal-title">Add Category</h2>
+        <button type="button" class="adm-icon-btn" data-close-modal="cat-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="cat-form">
+        <input type="hidden" id="cat-index" value="-1" />
+        <div class="adm-field">
+          <label for="cat-title">Category Title *</label>
+          <input id="cat-title" type="text" placeholder="e.g. Seafood Specials" required />
+        </div>
+        <div class="adm-field-row">
+          <div class="adm-field">
+            <label for="cat-id">URL ID / Slug *</label>
+            <input id="cat-id" type="text" placeholder="seafood-specials" required />
+          </div>
+          <div class="adm-field">
+            <label for="cat-diet">Diet Type</label>
+            <select id="cat-diet">
+              <option value="veg">Veg</option>
+              <option value="non-veg">Non-Veg</option>
+              <option value="mixed">Mixed</option>
+            </select>
+          </div>
+        </div>
+        <div class="adm-field">
+          <label for="cat-badge">Subtitle Badge</label>
+          <input id="cat-badge" type="text" placeholder="e.g. Coastal Favourites" />
+        </div>
+        <div class="adm-field">
+          <label for="cat-desc">Short Description</label>
+          <textarea id="cat-desc" rows="2" placeholder="Short description shown above dishes…"></textarea>
+        </div>
+        <div class="adm-modal-foot">
+          <button type="button" class="adm-btn adm-btn--outline" data-close-modal="cat-modal">Cancel</button>
+          <button type="submit" class="adm-btn adm-btn--primary">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="adm-toast" class="adm-toast" role="status" aria-live="polite"></div>
+
+  <!-- Load existing static menu data as seed/fallback source -->
+  <script src="/js/menu-data.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -5,9 +5,9 @@
 (function () {
   'use strict';
 
-  const categories = window.SAVOY_MENU_CATEGORIES || [];
-  const items = window.SAVOY_MENU_ITEMS || [];
-  const config = window.SAVOY_MENU_CONFIG || {
+  let categories = window.SAVOY_MENU_CATEGORIES || [];
+  let items = window.SAVOY_MENU_ITEMS || [];
+  let config = window.SAVOY_MENU_CONFIG || {
     whatsappNumber: '919137611233'
   };
 
@@ -140,7 +140,11 @@
             const subGroupBadge = item.subGroup
               ? `<span class="menu-subgroup-tag">${escapeHtml(item.subGroup)}</span>`
               : '';
-            const rowSpecialClass = item.special ? ' menu-dish-card--special' : '';
+            const isAvailable = item.available !== false;
+            const oosBadge = !isAvailable
+              ? `<span class="menu-oos-badge">Out of Stock</span>`
+              : '';
+            const rowSpecialClass = `${item.special ? ' menu-dish-card--special' : ''}${!isAvailable ? ' menu-dish-card--oos' : ''}`;
             const priceSummary = typeof item.price === 'number'
               ? `₹${item.price}`
               : (item.price && typeof item.price === 'object'
@@ -164,14 +168,17 @@
                   <div class="menu-dish-badges">
                     ${specialBadge}
                     ${subGroupBadge}
+                    ${oosBadge}
                   </div>
                 </div>
                 <div class="menu-dish-right">
                   <div class="menu-dish-price">${renderPriceHtml(item.price)}</div>
-                  <a href="${buildWhatsAppOrderUrl(item.name)}" target="_blank" rel="noopener noreferrer" class="btn-order-wa" aria-label="Order ${escapeHtml(item.name)} on WhatsApp">
+                  ${isAvailable
+                    ? `<a href="${buildWhatsAppOrderUrl(item.name)}" target="_blank" rel="noopener noreferrer" class="btn-order-wa" aria-label="Order ${escapeHtml(item.name)} on WhatsApp">
                     ${WHATSAPP_ICON}
                     <span>Order</span>
-                  </a>
+                  </a>`
+                    : `<span class="btn-order-wa btn-order-wa--oos" aria-disabled="true">Unavailable</span>`}
                 </div>
               </article>
             `;
@@ -383,4 +390,27 @@
   }
 
   renderMenu();
+
+  // Live cloud sync: pull latest menu & contact config saved via /admin
+  if (typeof fetch === 'function') {
+    fetch('/api/menu', { cache: 'no-cache' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.configured) return;
+        let changed = false;
+        if (data.config && data.config.whatsappNumber) {
+          config = Object.assign({}, config, data.config);
+          changed = true;
+        }
+        if (data.hasData && Array.isArray(data.categories) && data.categories.length && Array.isArray(data.items)) {
+          categories = data.categories;
+          items = data.items;
+          changed = true;
+        }
+        if (changed) renderMenu();
+      })
+      .catch(() => {
+        // Silently keep static js/menu-data.js fallback
+      });
+  }
 })();
