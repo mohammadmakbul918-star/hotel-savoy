@@ -436,7 +436,7 @@ p {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 1.35rem;
+  gap: 1.85rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -614,12 +614,21 @@ p {
 }
 
 @media (min-width: 900px) {
+  .header-inner {
+    padding-right: 1.35rem;
+  }
   .nav-desktop {
     display: flex;
   }
   .nav-toggle,
   .mobile-drawer {
     display: none;
+  }
+}
+
+@media (min-width: 1080px) {
+  .nav-links {
+    gap: 2.35rem;
   }
 }
 
