@@ -606,11 +606,104 @@
         </div>
         <div class="lightbox-dish-actions">
           <span class="lightbox-dish-cat" data-lightbox-cat></span>
-          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-order-wa lightbox-wa-btn" data-lightbox-wa hidden>Order on WhatsApp</a>
+          <button type="button" class="btn-order-wa lightbox-wa-btn" data-lightbox-wa hidden>Order Now</button>
         </div>
       </div>
     </div>
     <button type="button" class="lightbox-btn lightbox-next" data-lightbox-next aria-label="Next dish">&#8250;</button>
+  </div>
+
+  <!-- Quick Order Modal (Saves directly to Hotel Savoy Admin Panel + Optional WhatsApp) -->
+  <div class="savoy-order-modal" id="savoy-order-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="savoy-order-title">
+    <div class="savoy-order-card">
+      <div class="savoy-order-head">
+        <div>
+          <span class="savoy-order-eyebrow">Quick Order · Hotel Savoy</span>
+          <h2 id="savoy-order-title">Order Dish</h2>
+        </div>
+        <button type="button" class="savoy-order-close" data-order-close aria-label="Close order modal">&times;</button>
+      </div>
+
+      <form id="savoy-order-form" novalidate>
+        <div class="savoy-order-dish-bar">
+          <span class="diet-mark" id="ord-diet-mark"><span class="diet-dot diet-dot--veg" id="ord-diet-dot"></span></span>
+          <div class="savoy-order-dish-meta">
+            <strong id="ord-dish-name">Dish Name</strong>
+            <small id="ord-dish-cat">Category</small>
+          </div>
+          <span class="savoy-order-unit-price" id="ord-unit-price">₹0</span>
+        </div>
+
+        <div class="savoy-order-field" id="ord-variant-wrap" hidden>
+          <label class="savoy-order-label">Choose Option</label>
+          <div class="savoy-order-pills" id="ord-variant-pills"></div>
+        </div>
+
+        <div class="savoy-order-row">
+          <div class="savoy-order-field">
+            <label class="savoy-order-label">Quantity</label>
+            <div class="savoy-qty-control">
+              <button type="button" id="ord-qty-minus" aria-label="Decrease quantity">−</button>
+              <span id="ord-qty-val">1</span>
+              <button type="button" id="ord-qty-plus" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div class="savoy-order-field">
+            <label class="savoy-order-label">Order Type</label>
+            <div class="savoy-order-pills">
+              <button type="button" class="savoy-pill is-active" data-order-type="takeaway">Take-Away</button>
+              <button type="button" class="savoy-pill" data-order-type="dine-in">Dine-In</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="savoy-order-field" id="ord-table-wrap" hidden>
+          <label class="savoy-order-label" for="ord-table-no">Table Number (optional)</label>
+          <input id="ord-table-no" type="text" class="savoy-order-input" placeholder="e.g. Table 4 / AC Hall" maxlength="24" />
+        </div>
+
+        <div class="savoy-order-row">
+          <div class="savoy-order-field">
+            <label class="savoy-order-label" for="ord-cust-name">Your Name *</label>
+            <input id="ord-cust-name" type="text" class="savoy-order-input" placeholder="e.g. Rajesh Patil" autocomplete="name" required />
+          </div>
+          <div class="savoy-order-field">
+            <label class="savoy-order-label" for="ord-cust-phone">Phone / WhatsApp *</label>
+            <input id="ord-cust-phone" type="tel" inputmode="tel" class="savoy-order-input" placeholder="e.g. 98XXXXXXXX" autocomplete="tel" required />
+          </div>
+        </div>
+
+        <div class="savoy-order-field">
+          <label class="savoy-order-label" for="ord-note">Special Request (optional)</label>
+          <input id="ord-note" type="text" class="savoy-order-input" placeholder="e.g. Less spicy, extra butter…" maxlength="240" />
+        </div>
+
+        <div class="savoy-order-error" id="ord-error" hidden></div>
+
+        <div class="savoy-order-total-bar">
+          <span>Estimated Total</span>
+          <strong id="ord-total-price">₹0</strong>
+        </div>
+
+        <button type="submit" class="btn btn--whatsapp savoy-order-submit" id="ord-submit-btn">
+          Confirm Order
+        </button>
+        <p class="savoy-order-hint">Your order goes directly to Hotel Savoy desk. You can also send it on WhatsApp right after confirming.</p>
+      </form>
+
+      <div id="savoy-order-success" class="savoy-order-success" hidden>
+        <div class="savoy-order-check" aria-hidden="true">✓</div>
+        <h3>Order Received!</h3>
+        <p class="savoy-order-code">Order ID: <strong id="ord-success-code">HS-0000</strong></p>
+        <p class="savoy-order-summary" id="ord-success-summary"></p>
+        <div class="savoy-order-success-actions">
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn--whatsapp savoy-order-submit" id="ord-success-wa">
+            Send Order on WhatsApp
+          </a>
+          <button type="button" class="btn btn--outline savoy-order-submit" data-order-close>Back to Menu</button>
+        </div>
+      </div>
+    </div>
   </div>
   <!-- Footer -->
   <footer class="site-footer">

@@ -162,11 +162,68 @@ function sanitizeEnquiryInput(raw) {
   };
 }
 
+function sanitizeOrderInput(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const dishName = cleanText(input.dishName, 140);
+  const category = cleanText(input.category, 80);
+  const variant = cleanText(input.variant, 40);
+  const customerName = cleanText(input.customerName, 100);
+  const customerPhone = cleanText(input.customerPhone, 24);
+  const orderType = ['dine-in', 'takeaway'].includes(input.orderType) ? input.orderType : 'takeaway';
+  const tableNumber = cleanText(input.tableNumber, 24);
+  const note = cleanMultiline(input.note, 400);
+  const veg = Boolean(input.veg);
+
+  const qtyRaw = Number(input.qty);
+  const qty = Number.isFinite(qtyRaw) ? Math.min(50, Math.max(1, Math.round(qtyRaw))) : 1;
+
+  const unitPriceRaw = Number(input.unitPrice);
+  const unitPrice = Number.isFinite(unitPriceRaw) && unitPriceRaw >= 0 ? Math.round(unitPriceRaw) : null;
+  const totalPrice = unitPrice !== null ? unitPrice * qty : null;
+  const priceLabel = cleanText(input.priceLabel, 60);
+
+  if (!dishName) {
+    return { error: 'Dish name is required.' };
+  }
+  if (!customerName || !customerPhone) {
+    return { error: 'Please enter your name and phone number.' };
+  }
+  if (customerPhone.replace(/\D/g, '').length < 8) {
+    return { error: 'Please enter a valid phone number.' };
+  }
+
+  const codeSuffix = String(Date.now()).slice(-4) + Math.floor(Math.random() * 9);
+  const orderCode = `HS-${codeSuffix}`;
+
+  return {
+    order: {
+      id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      orderCode,
+      dishName,
+      category,
+      veg,
+      variant,
+      qty,
+      unitPrice,
+      totalPrice,
+      priceLabel: priceLabel || (unitPrice !== null ? `₹${unitPrice}` : 'MRP / At Counter'),
+      orderType,
+      tableNumber: orderType === 'dine-in' ? tableNumber : '',
+      customerName,
+      customerPhone,
+      note,
+      status: 'new',
+      createdAt: new Date().toISOString()
+    }
+  };
+}
+
 module.exports = {
   cleanText,
   cleanMultiline,
   sanitizeCategories,
   sanitizeItems,
   sanitizeSettings,
-  sanitizeEnquiryInput
+  sanitizeEnquiryInput,
+  sanitizeOrderInput
 };

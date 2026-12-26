@@ -43,6 +43,11 @@
     settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
     enquiries: [],
     enqFilter: 'all',
+    orders: [],
+    ordFilter: 'all',
+    knownOrderIds: new Set(),
+    ordersLoadedOnce: false,
+    pollTimer: null,
     activeTab: 'overview'
   };
 
@@ -206,6 +211,7 @@
     if (state.authenticated) {
       showApp();
       await loadAllData();
+      startOrdersPolling();
     } else {
       showLogin();
     }
@@ -250,6 +256,7 @@
       $('admin-password').value = '';
       showApp();
       await loadAllData();
+      startOrdersPolling();
       toast('Welcome back to Hotel Savoy Admin!');
     } catch (err) {
       errEl.textContent = err.message || 'Login failed.';
@@ -265,6 +272,7 @@
       await apiFetch('/api/admin/logout', { method: 'POST' });
     } catch (e) {}
     state.authenticated = false;
+    stopOrdersPolling();
     markMenuDirty(false);
     showLogin();
     toast('Logged out safely.');
@@ -273,8 +281,73 @@
   /* ---------------- Data Loading ---------------- */
 
   async function loadAllData() {
-    await Promise.all([loadMenu(), loadSettings(), loadEnquiries()]);
+    await Promise.all([loadMenu(), loadSettings(), loadEnquiries(), loadOrders()]);
     renderAll();
+  }
+
+  function playOrderChime() {
+    const toggle = $('ord-sound-toggle');
+    if (toggle && !toggle.checked) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+
+  async function loadOrders(silentPoll = false) {
+    try {
+      const res = await apiFetch('/api/admin/orders');
+      if (res.storage) state.storage = res.storage;
+      const incoming = Array.isArray(res.items) ? res.items : [];
+
+      if (state.ordersLoadedOnce && silentPoll) {
+        const fresh = incoming.filter((o) => !state.knownOrderIds.has(o.id) && o.status === 'new');
+        if (fresh.length > 0) {
+          playOrderChime();
+          toast(`New Order Received: ${fresh[0].dishName} (${fresh[0].orderCode})!`);
+        }
+      }
+
+      state.orders = incoming;
+      state.knownOrderIds = new Set(incoming.map((o) => o.id));
+      state.ordersLoadedOnce = true;
+
+      if (silentPoll) {
+        renderOrders();
+        renderOverview();
+        updateSidebarBadges();
+      }
+    } catch (e) {
+      if (!silentPoll) state.orders = [];
+    }
+  }
+
+  function startOrdersPolling() {
+    stopOrdersPolling();
+    state.pollTimer = setInterval(() => {
+      if (state.authenticated && !document.hidden) {
+        loadOrders(true);
+      }
+    }, 20000);
+  }
+
+  function stopOrdersPolling() {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
   }
 
   async function loadMenu() {
@@ -367,6 +440,7 @@
 
   const TAB_META = {
     overview: ['Overview', 'Hotel Savoy · Live Cloud Management'],
+    orders: ['Live Orders', 'Incoming orders from Hotel Savoy Menu Card'],
     menu: ['Menu Dishes', 'Add, edit, price, and toggle dish stock'],
     categories: ['Categories', 'Reorder, add, or edit menu sections'],
     enquiries: ['Customer Enquiries', 'Contact & booking requests from website'],
@@ -400,6 +474,7 @@
     renderStorageBanner();
     renderStatusLists();
     renderOverview();
+    renderOrders();
     renderCategoryFilterOptions();
     renderDishesTable();
     renderCategoriesGrid();
@@ -410,6 +485,9 @@
   function updateSidebarBadges() {
     $('badge-dishes').textContent = String(state.items.length);
     $('badge-cats').textContent = String(state.categories.length);
+    const newOrdCount = state.orders.filter((o) => o.status === 'new').length;
+    const ordBadge = $('badge-orders');
+    if (ordBadge) ordBadge.textContent = String(newOrdCount);
     const newCount = state.enquiries.filter((e) => e.status === 'new').length;
     $('badge-enquiries').textContent = String(newCount);
   }
@@ -487,7 +565,13 @@
     const oosCount = state.items.filter((i) => i.available === false).length;
     const specialCount = state.items.filter((i) => i.special).length;
     const newEnq = state.enquiries.filter((e) => e.status === 'new').length;
+    const newOrd = state.orders.filter((o) => o.status === 'new').length;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayOrders = state.orders.filter((o) => String(o.createdAt || '').slice(0, 10) === todayKey && o.status !== 'cancelled');
+    const todayRev = todayOrders.reduce((sum, o) => sum + (typeof o.totalPrice === 'number' ? o.totalPrice : 0), 0);
 
+    $('kpi-orders-new').textContent = String(newOrd);
+    $('kpi-orders-meta').textContent = `Today: ₹${todayRev} (${todayOrders.length} orders)`;
     $('kpi-total').textContent = String(total);
     $('kpi-cats-meta').textContent = `${state.categories.length} categories`;
     $('kpi-diet').textContent = `${vegCount} / ${nonVegCount}`;
@@ -495,6 +579,25 @@
     $('kpi-special-meta').textContent = `${specialCount} chef specials`;
     $('kpi-enquiries').textContent = String(newEnq);
     $('kpi-enq-meta').textContent = `Total ${state.enquiries.length} received`;
+
+    const miniOrd = $('overview-orders');
+    if (miniOrd) {
+      if (!state.storage.hasRedis) {
+        miniOrd.innerHTML = `<p class="adm-muted">Connect <strong>Upstash Redis</strong> in Vercel to receive live menu orders here.</p>`;
+      } else if (!state.orders.length) {
+        miniOrd.innerHTML = `<p class="adm-muted">No orders received yet. When a guest clicks <strong>Order</strong> on the Menu page, it will appear here instantly!</p>`;
+      } else {
+        miniOrd.innerHTML = state.orders.slice(0, 4).map((o) => `
+          <div class="adm-mini-item">
+            <div>
+              <strong>${escapeHtml(o.orderCode)} · ${escapeHtml(o.qty)}× ${escapeHtml(o.dishName)}${o.variant ? ` (${escapeHtml(o.variant)})` : ''}</strong>
+              <div class="adm-dish-sub">${escapeHtml(o.customerName)} · ${escapeHtml(o.customerPhone)} · ${o.totalPrice !== null ? `₹${o.totalPrice}` : escapeHtml(o.priceLabel || 'MRP')}</div>
+            </div>
+            <span class="adm-status-pill ${o.status === 'new' ? 'adm-status-pill--warn' : o.status === 'completed' || o.status === 'ready' ? 'adm-status-pill--ok' : o.status === 'cancelled' ? 'adm-status-pill--err' : 'adm-status-pill--teal'}">${escapeHtml(o.status)}</span>
+          </div>
+        `).join('');
+      }
+    }
 
     const mini = $('overview-enquiries');
     if (!state.storage.enquiriesConfigured) {
@@ -653,6 +756,129 @@
         </article>
       `;
     }).join('');
+  }
+
+  function renderOrders() {
+    const container = $('orders-container');
+    if (!container) return;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const countNew = state.orders.filter((o) => o.status === 'new').length;
+    const countPrep = state.orders.filter((o) => o.status === 'preparing').length;
+    const countReady = state.orders.filter((o) => o.status === 'ready').length;
+    const todayOrders = state.orders.filter((o) => String(o.createdAt || '').slice(0, 10) === todayKey && o.status !== 'cancelled');
+    const todayRev = todayOrders.reduce((sum, o) => sum + (typeof o.totalPrice === 'number' ? o.totalPrice : 0), 0);
+
+    $('ord-stat-new').textContent = String(countNew);
+    $('ord-stat-preparing').textContent = String(countPrep);
+    $('ord-stat-ready').textContent = String(countReady);
+    $('ord-stat-today-count').textContent = String(todayOrders.length);
+    $('ord-stat-today-rev').textContent = `₹${todayRev}`;
+
+    if (!state.storage.hasRedis) {
+      container.innerHTML = `<div class="adm-card"><p class="adm-muted">Connect <strong>Upstash Redis</strong> in Vercel Dashboard to receive and manage live menu orders privately.</p></div>`;
+      return;
+    }
+
+    const filtered = state.orders.filter((o) => state.ordFilter === 'all' || o.status === state.ordFilter);
+    if (!filtered.length) {
+      container.innerHTML = `<div class="adm-card adm-empty"><p>No ${state.ordFilter === 'all' ? '' : state.ordFilter + ' '}orders yet.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map((o) => {
+      const cleanPhone = String(o.customerPhone || '').replace(/\D/g, '');
+      const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+      const statusText = o.status === 'ready'
+        ? 'is READY for pickup / serving!'
+        : o.status === 'preparing'
+          ? 'is now being prepared in our kitchen!'
+          : o.status === 'completed'
+            ? 'is completed. Thank you for ordering from Hotel Savoy!'
+            : 'has been received!';
+      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${o.customerName}, your Hotel Savoy order ${o.orderCode} (${o.qty}× ${o.dishName}) ${statusText}`)}`;
+      const pillCls = o.status === 'new'
+        ? 'adm-status-pill--warn'
+        : (o.status === 'completed' || o.status === 'ready')
+          ? 'adm-status-pill--ok'
+          : o.status === 'cancelled'
+            ? 'adm-status-pill--err'
+            : 'adm-status-pill--teal';
+      const typeLabel = o.orderType === 'dine-in'
+        ? `Dine-In${o.tableNumber ? ` · ${o.tableNumber}` : ''}`
+        : 'Take-Away';
+
+      return `
+        <article class="adm-ord-card is-${escapeHtml(o.status)}">
+          <div class="adm-enq-head">
+            <div>
+              <strong>${escapeHtml(o.orderCode)}</strong>
+              <span class="adm-muted"> · ${escapeHtml(formatDate(o.createdAt))}</span>
+            </div>
+            <span class="adm-status-pill ${pillCls}">${escapeHtml(o.status.toUpperCase())}</span>
+          </div>
+          <div class="adm-ord-dish-box">
+            <div class="adm-ord-dish-title">
+              <span class="adm-dot ${o.veg ? 'adm-dot--veg' : 'adm-dot--nonveg'}"></span>
+              <span>${escapeHtml(o.qty)}× ${escapeHtml(o.dishName)}${o.variant ? ` (${escapeHtml(o.variant)})` : ''}</span>
+            </div>
+            <span class="adm-ord-price">${o.totalPrice !== null ? `₹${o.totalPrice}` : escapeHtml(o.priceLabel || 'MRP')}</span>
+          </div>
+          <div class="adm-ord-meta-row">
+            <span><strong>Customer:</strong> ${escapeHtml(o.customerName)}</span>
+            <span><strong>Phone:</strong> ${escapeHtml(o.customerPhone)}</span>
+            <span><strong>Type:</strong> ${escapeHtml(typeLabel)}</span>
+          </div>
+          ${o.note ? `<p class="adm-ord-note"><strong>Note:</strong> ${escapeHtml(o.note)}</p>` : ''}
+          <div class="adm-enq-actions">
+            ${cleanPhone ? `<a href="tel:${escapeHtml(cleanPhone)}" class="adm-btn adm-btn--outline adm-btn--xs">Call</a>` : ''}
+            ${waPhone ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn--wa adm-btn--xs">WhatsApp Update</a>` : ''}
+            <select data-ord-status-select="${escapeHtml(o.id)}" aria-label="Update order status">
+              <option value="new" ${o.status === 'new' ? 'selected' : ''}>New</option>
+              <option value="preparing" ${o.status === 'preparing' ? 'selected' : ''}>Preparing</option>
+              <option value="ready" ${o.status === 'ready' ? 'selected' : ''}>Ready</option>
+              <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Completed</option>
+              <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+            </select>
+            <button type="button" class="adm-btn adm-btn--danger adm-btn--xs" data-delete-ord="${escapeHtml(o.id)}" style="margin-left:auto;">Delete</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function updateOrderStatus(id, status) {
+    try {
+      const res = await apiFetch('/api/admin/orders', {
+        method: 'PATCH',
+        body: { id, status }
+      });
+      state.orders = state.orders.map((it) => (it.id === id ? res.item : it));
+      renderOrders();
+      renderOverview();
+      updateSidebarBadges();
+      toast(`Order marked as ${status}.`);
+    } catch (err) {
+      toast(err.message || 'Could not update order.', true);
+    }
+  }
+
+  async function deleteOrder(id) {
+    if (!confirm('Delete this order permanently?')) return;
+    try {
+      await apiFetch('/api/admin/orders', {
+        method: 'DELETE',
+        body: { id }
+      });
+      state.orders = state.orders.filter((it) => it.id !== id);
+      state.knownOrderIds.delete(id);
+      renderOrders();
+      renderOverview();
+      updateSidebarBadges();
+      toast('Order deleted.');
+    } catch (err) {
+      toast(err.message || 'Could not delete order.', true);
+    }
   }
 
   function renderEnquiries() {
@@ -1318,6 +1544,36 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.adm-modal.is-open').forEach((m) => closeModal(m.id));
+      }
+    });
+
+    // Orders
+    $('ord-filter-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-ord-status]');
+      if (!chip) return;
+      state.ordFilter = chip.getAttribute('data-ord-status');
+      document.querySelectorAll('[data-ord-status]').forEach((c) => {
+        c.classList.toggle('is-active', c === chip);
+      });
+      renderOrders();
+    });
+    $('refresh-ord-btn').addEventListener('click', async () => {
+      await loadOrders(false);
+      renderOrders();
+      renderOverview();
+      updateSidebarBadges();
+      toast('Orders refreshed.');
+    });
+    $('orders-container').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-ord-status-select]');
+      if (sel) {
+        updateOrderStatus(sel.getAttribute('data-ord-status-select'), sel.value);
+      }
+    });
+    $('orders-container').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delete-ord]');
+      if (del) {
+        deleteOrder(del.getAttribute('data-delete-ord'));
       }
     });
 

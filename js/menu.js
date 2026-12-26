@@ -174,10 +174,10 @@
                 <div class="menu-dish-right">
                   <div class="menu-dish-price">${renderPriceHtml(item.price)}</div>
                   ${isAvailable
-                    ? `<a href="${buildWhatsAppOrderUrl(item.name)}" target="_blank" rel="noopener noreferrer" class="btn-order-wa" aria-label="Order ${escapeHtml(item.name)} on WhatsApp">
+                    ? `<button type="button" class="btn-order-wa" data-order-item="${items.indexOf(item)}" aria-label="Order ${escapeHtml(item.name)}">
                     ${WHATSAPP_ICON}
                     <span>Order</span>
-                  </a>`
+                  </button>`
                     : `<span class="btn-order-wa btn-order-wa--oos" aria-disabled="true">Unavailable</span>`}
                 </div>
               </article>
@@ -334,8 +334,8 @@
       }
       if (lbWa) {
         if (cap) {
-          lbWa.href = buildWhatsAppOrderUrl(cap);
-          lbWa.innerHTML = `${WHATSAPP_ICON}<span>Order on WhatsApp</span>`;
+          lbWa.innerHTML = `${WHATSAPP_ICON}<span>Order Now</span>`;
+          lbWa.setAttribute('data-lb-dish-name', cap);
           lbWa.hidden = false;
         } else {
           lbWa.hidden = true;
@@ -386,6 +386,294 @@
       if (e.key === 'Escape') closeZoom();
       if (e.key === 'ArrowLeft') showZoomAt(activeZoomIndex - 1);
       if (e.key === 'ArrowRight') showZoomAt(activeZoomIndex + 1);
+    });
+
+    if (lbWa) {
+      lbWa.addEventListener('click', () => {
+        const name = lbWa.getAttribute('data-lb-dish-name') || '';
+        const found = items.find((it) => it.name === name);
+        if (found) {
+          closeZoom();
+          openOrderModal(found);
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------
+     Quick Order Modal (Saves to /api/orders -> Admin Panel + WhatsApp)
+     ------------------------------------------------------------ */
+  const orderModal = document.getElementById('savoy-order-modal');
+  const orderForm = document.getElementById('savoy-order-form');
+  const orderSuccess = document.getElementById('savoy-order-success');
+  let activeOrderState = null;
+
+  function getPriceVariants(price) {
+    if (typeof price === 'number') {
+      return [{ key: '', label: 'Standard', amount: price }];
+    }
+    if (price && typeof price === 'object') {
+      return Object.entries(price).map(([k, v]) => ({
+        key: k,
+        label: PRICE_LABELS[k] || k,
+        amount: Number(v) || 0
+      }));
+    }
+    return [{ key: '', label: String(price || 'MRP / At Counter'), amount: null }];
+  }
+
+  function updateOrderTotals() {
+    if (!activeOrderState) return;
+    const v = activeOrderState.variants[activeOrderState.variantIndex] || activeOrderState.variants[0];
+    const unitEl = document.getElementById('ord-unit-price');
+    const totalEl = document.getElementById('ord-total-price');
+    const qtyEl = document.getElementById('ord-qty-val');
+    if (qtyEl) qtyEl.textContent = String(activeOrderState.qty);
+
+    if (v && typeof v.amount === 'number') {
+      if (unitEl) unitEl.textContent = `₹${v.amount}`;
+      if (totalEl) totalEl.textContent = `₹${v.amount * activeOrderState.qty}`;
+    } else {
+      if (unitEl) unitEl.textContent = (v && v.label) || 'MRP';
+      if (totalEl) totalEl.textContent = (v && v.label) || 'At Counter';
+    }
+  }
+
+  function openOrderModal(item) {
+    if (!orderModal || !orderForm || !item) return;
+    if (item.available === false) return;
+
+    const catObj = categories.find((c) => c.id === item.category);
+    const variants = getPriceVariants(item.price);
+    activeOrderState = {
+      item,
+      categoryTitle: catObj ? catObj.title : item.category,
+      variants,
+      variantIndex: 0,
+      qty: 1,
+      orderType: 'takeaway'
+    };
+
+    orderForm.hidden = false;
+    if (orderSuccess) orderSuccess.hidden = true;
+    const errEl = document.getElementById('ord-error');
+    if (errEl) errEl.hidden = true;
+
+    const nameEl = document.getElementById('ord-dish-name');
+    const catEl = document.getElementById('ord-dish-cat');
+    const dietDot = document.getElementById('ord-diet-dot');
+    if (nameEl) nameEl.textContent = item.name;
+    if (catEl) catEl.textContent = activeOrderState.categoryTitle;
+    if (dietDot) {
+      dietDot.className = `diet-dot ${item.veg ? 'diet-dot--veg' : 'diet-dot--nonveg'}`;
+    }
+
+    const variantWrap = document.getElementById('ord-variant-wrap');
+    const variantPills = document.getElementById('ord-variant-pills');
+    if (variantWrap && variantPills) {
+      if (variants.length > 1) {
+        variantWrap.hidden = false;
+        variantPills.innerHTML = variants
+          .map((v, idx) => `<button type="button" class="savoy-pill${idx === 0 ? ' is-active' : ''}" data-variant-idx="${idx}">${escapeHtml(v.label)}${typeof v.amount === 'number' ? ` · ₹${v.amount}` : ''}</button>`)
+          .join('');
+      } else {
+        variantWrap.hidden = true;
+        variantPills.innerHTML = '';
+      }
+    }
+
+    // Reset order type pills
+    orderModal.querySelectorAll('[data-order-type]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-order-type') === 'takeaway');
+    });
+    const tableWrap = document.getElementById('ord-table-wrap');
+    if (tableWrap) tableWrap.hidden = true;
+    const noteEl = document.getElementById('ord-note');
+    if (noteEl) noteEl.value = '';
+
+    // Pre-fill saved customer name/phone for convenience
+    try {
+      const savedName = localStorage.getItem('savoy_cust_name');
+      const savedPhone = localStorage.getItem('savoy_cust_phone');
+      const cn = document.getElementById('ord-cust-name');
+      const cp = document.getElementById('ord-cust-phone');
+      if (cn && !cn.value && savedName) cn.value = savedName;
+      if (cp && !cp.value && savedPhone) cp.value = savedPhone;
+    } catch (e) {}
+
+    updateOrderTotals();
+    orderModal.classList.add('is-open');
+    orderModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeOrderModal() {
+    if (!orderModal) return;
+    orderModal.classList.remove('is-open');
+    orderModal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  sectionsContainer.addEventListener('click', (e) => {
+    const orderBtn = e.target.closest('[data-order-item]');
+    if (!orderBtn) return;
+    const idx = Number(orderBtn.getAttribute('data-order-item'));
+    if (items[idx]) {
+      openOrderModal(items[idx]);
+    }
+  });
+
+  if (orderModal && orderForm) {
+    orderModal.querySelectorAll('[data-order-close]').forEach((btn) => {
+      btn.addEventListener('click', closeOrderModal);
+    });
+    orderModal.addEventListener('click', (e) => {
+      if (e.target === orderModal) closeOrderModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && orderModal.classList.contains('is-open')) closeOrderModal();
+    });
+
+    const minusBtn = document.getElementById('ord-qty-minus');
+    const plusBtn = document.getElementById('ord-qty-plus');
+    if (minusBtn) {
+      minusBtn.addEventListener('click', () => {
+        if (!activeOrderState) return;
+        activeOrderState.qty = Math.max(1, activeOrderState.qty - 1);
+        updateOrderTotals();
+      });
+    }
+    if (plusBtn) {
+      plusBtn.addEventListener('click', () => {
+        if (!activeOrderState) return;
+        activeOrderState.qty = Math.min(50, activeOrderState.qty + 1);
+        updateOrderTotals();
+      });
+    }
+
+    const variantPills = document.getElementById('ord-variant-pills');
+    if (variantPills) {
+      variantPills.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-variant-idx]');
+        if (!pill || !activeOrderState) return;
+        activeOrderState.variantIndex = Number(pill.getAttribute('data-variant-idx'));
+        variantPills.querySelectorAll('.savoy-pill').forEach((p) => p.classList.toggle('is-active', p === pill));
+        updateOrderTotals();
+      });
+    }
+
+    orderModal.querySelectorAll('[data-order-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!activeOrderState) return;
+        activeOrderState.orderType = btn.getAttribute('data-order-type');
+        orderModal.querySelectorAll('[data-order-type]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        const tableWrap = document.getElementById('ord-table-wrap');
+        if (tableWrap) tableWrap.hidden = activeOrderState.orderType !== 'dine-in';
+      });
+    });
+
+    orderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeOrderState) return;
+
+      const errEl = document.getElementById('ord-error');
+      const submitBtn = document.getElementById('ord-submit-btn');
+      const customerName = (document.getElementById('ord-cust-name').value || '').trim();
+      const customerPhone = (document.getElementById('ord-cust-phone').value || '').trim();
+      const tableNumber = (document.getElementById('ord-table-no').value || '').trim();
+      const note = (document.getElementById('ord-note').value || '').trim();
+
+      if (!customerName || !customerPhone || customerPhone.replace(/\D/g, '').length < 8) {
+        if (errEl) {
+          errEl.textContent = 'Please enter your name and valid phone number.';
+          errEl.hidden = false;
+        }
+        return;
+      }
+      if (errEl) errEl.hidden = true;
+
+      try {
+        localStorage.setItem('savoy_cust_name', customerName);
+        localStorage.setItem('savoy_cust_phone', customerPhone);
+      } catch (err) {}
+
+      const v = activeOrderState.variants[activeOrderState.variantIndex] || activeOrderState.variants[0];
+      const payload = {
+        dishName: activeOrderState.item.name,
+        category: activeOrderState.categoryTitle,
+        veg: Boolean(activeOrderState.item.veg),
+        variant: v && v.key ? v.label : '',
+        qty: activeOrderState.qty,
+        unitPrice: v && typeof v.amount === 'number' ? v.amount : null,
+        priceLabel: v && typeof v.amount !== 'number' ? v.label : '',
+        orderType: activeOrderState.orderType,
+        tableNumber,
+        customerName,
+        customerPhone,
+        note
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Placing Order…';
+
+      let orderCode = `HS-${String(Date.now()).slice(-4)}`;
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data && data.error) || 'Could not place order.');
+        }
+        if (data && data.order && data.order.orderCode) {
+          orderCode = data.order.orderCode;
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Could not save order. Please try again.';
+          errEl.hidden = false;
+        }
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm Order';
+        return;
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Confirm Order';
+
+      const totalStr = typeof payload.unitPrice === 'number' ? `₹${payload.unitPrice * payload.qty}` : (payload.priceLabel || 'MRP / At Counter');
+      const variantStr = payload.variant ? ` (${payload.variant})` : '';
+      const typeStr = payload.orderType === 'dine-in'
+        ? `Dine-In${payload.tableNumber ? ` - ${payload.tableNumber}` : ''}`
+        : 'Take-Away';
+
+      const waLines = [
+        `Hi Hotel Savoy, New Order!`,
+        `Order ID: ${orderCode}`,
+        `Dish: ${payload.dishName}${variantStr}`,
+        `Qty: ${payload.qty}`,
+        `Total: ${totalStr}`,
+        `Type: ${typeStr}`,
+        `Name: ${customerName}`,
+        `Phone: ${customerPhone}`
+      ];
+      if (note) waLines.push(`Note: ${note}`);
+
+      const waLink = `https://wa.me/${config.whatsappNumber}?text=${encodeURIComponent(waLines.join('\n'))}`;
+
+      const codeEl = document.getElementById('ord-success-code');
+      const sumEl = document.getElementById('ord-success-summary');
+      const waBtn = document.getElementById('ord-success-wa');
+      if (codeEl) codeEl.textContent = orderCode;
+      if (sumEl) {
+        sumEl.textContent = `${payload.qty} × ${payload.dishName}${variantStr} · ${totalStr} · ${typeStr}`;
+      }
+      if (waBtn) waBtn.href = waLink;
+
+      orderForm.hidden = true;
+      if (orderSuccess) orderSuccess.hidden = false;
     });
   }
 

@@ -15,7 +15,8 @@ const BLOB_API_VERSION = '7';
 const KEYS = {
   menu: 'savoy:menu:v1',
   settings: 'savoy:settings:v1',
-  enquiries: 'savoy:enquiries:v1'
+  enquiries: 'savoy:enquiries:v1',
+  orders: 'savoy:orders:v1'
 };
 
 const BLOB_PATHS = {
@@ -237,6 +238,30 @@ async function saveEnquiriesList(items) {
   return trimmed;
 }
 
+async function getOrdersList() {
+  const status = getStorageStatus();
+  if (!status.hasRedis) {
+    return { configured: false, items: [] };
+  }
+  const data = await redisGetJson(KEYS.orders);
+  return {
+    configured: true,
+    items: Array.isArray(data) ? data : []
+  };
+}
+
+async function saveOrdersList(items) {
+  const status = getStorageStatus();
+  if (!status.hasRedis) {
+    const err = new Error('Upstash Redis is required to save customer orders securely.');
+    err.statusCode = 503;
+    throw err;
+  }
+  const trimmed = Array.isArray(items) ? items.slice(0, 500) : [];
+  await redisSetJson(KEYS.orders, trimmed);
+  return trimmed;
+}
+
 module.exports = {
   KEYS,
   getStorageStatus,
@@ -244,5 +269,7 @@ module.exports = {
   setDocument,
   getEnquiriesList,
   saveEnquiriesList,
+  getOrdersList,
+  saveOrdersList,
   blobPut
 };

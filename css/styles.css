@@ -6861,3 +6861,333 @@ html[data-theme="dark"] .menu-oos-badge {
   cursor: not-allowed;
   pointer-events: none;
 }
+
+/* Quick Order Modal */
+.savoy-order-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(6, 31, 36, 0.68);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.savoy-order-modal.is-open {
+  display: grid;
+}
+
+.savoy-order-card {
+  width: min(100%, 480px);
+  background: var(--cream-50);
+  color: var(--ink-900);
+  border: 1px solid rgba(197, 155, 56, 0.35);
+  border-radius: 22px;
+  padding: 1.35rem 1.4rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+  font-family: 'Poppins', sans-serif;
+}
+
+html[data-theme="dark"] .savoy-order-card {
+  background: #0D272D;
+  color: #EEF6F7;
+  border-color: rgba(216, 181, 91, 0.35);
+}
+
+.savoy-order-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.savoy-order-eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-600);
+}
+
+html[data-theme="dark"] .savoy-order-eyebrow {
+  color: var(--gold-400);
+}
+
+.savoy-order-head h2 {
+  margin: 0.1rem 0 0;
+  font-size: 1.25rem;
+}
+
+.savoy-order-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--cream-300);
+  background: transparent;
+  color: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.savoy-order-dish-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(9, 44, 50, 0.05);
+  border: 1px solid var(--cream-300);
+  margin-bottom: 0.95rem;
+}
+
+html[data-theme="dark"] .savoy-order-dish-bar {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.savoy-order-dish-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.savoy-order-dish-meta strong {
+  display: block;
+  font-size: 0.94rem;
+  line-height: 1.25;
+}
+
+.savoy-order-dish-meta small {
+  color: var(--ink-500);
+  font-size: 0.76rem;
+}
+
+html[data-theme="dark"] .savoy-order-dish-meta small {
+  color: #9FB9BE;
+}
+
+.savoy-order-unit-price {
+  font-weight: 800;
+  color: var(--maroon-900);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .savoy-order-unit-price {
+  color: var(--gold-400);
+}
+
+.savoy-order-field {
+  margin-bottom: 0.8rem;
+}
+
+.savoy-order-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.savoy-order-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  color: var(--ink-700);
+}
+
+html[data-theme="dark"] .savoy-order-label {
+  color: #C9DCE0;
+}
+
+.savoy-order-input {
+  width: 100%;
+  border: 1px solid var(--cream-300);
+  border-radius: 10px;
+  padding: 0.54rem 0.72rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  background: #FFFFFF;
+  color: var(--ink-900);
+}
+
+html[data-theme="dark"] .savoy-order-input {
+  background: rgba(6, 31, 36, 0.75);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.savoy-order-input:focus {
+  outline: none;
+  border-color: var(--gold-500);
+  box-shadow: 0 0 0 3px rgba(197, 155, 56, 0.2);
+}
+
+.savoy-order-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.savoy-pill {
+  border: 1px solid var(--cream-300);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.36rem 0.72rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .savoy-pill {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.savoy-pill.is-active {
+  background: var(--maroon-900);
+  color: #FFFFFF;
+  border-color: var(--maroon-900);
+}
+
+html[data-theme="dark"] .savoy-pill.is-active {
+  background: var(--gold-500);
+  color: #061F24;
+  border-color: var(--gold-500);
+}
+
+.savoy-qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--cream-300);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+html[data-theme="dark"] .savoy-qty-control {
+  background: rgba(6, 31, 36, 0.75);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.savoy-qty-control button {
+  width: 34px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.savoy-qty-control span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.savoy-order-total-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.68rem 0.85rem;
+  border-radius: 11px;
+  background: var(--gold-100);
+  border: 1px solid rgba(197, 155, 56, 0.35);
+  color: #0A2226;
+  margin: 0.85rem 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.savoy-order-total-bar strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.savoy-order-error {
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(217, 28, 36, 0.12);
+  color: #B6151C;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.savoy-order-submit {
+  width: 100%;
+  justify-content: center;
+}
+
+.savoy-order-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--ink-500);
+}
+
+html[data-theme="dark"] .savoy-order-hint {
+  color: #9FB9BE;
+}
+
+.savoy-order-success {
+  text-align: center;
+  padding: 0.6rem 0.25rem;
+}
+
+.savoy-order-check {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  margin: 0 auto 0.65rem;
+  background: #1E9E52;
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px rgba(30, 158, 82, 0.35);
+}
+
+.savoy-order-success h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.3rem;
+}
+
+.savoy-order-code {
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+}
+
+.savoy-order-summary {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(9, 44, 50, 0.06);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .savoy-order-summary {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.savoy-order-success-actions {
+  display: grid;
+  gap: 0.55rem;
+}
+
+@media (max-width: 520px) {
+  .savoy-order-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -86,6 +86,11 @@
           <span class="adm-nav-icon" aria-hidden="true">◈</span>
           <span>Overview</span>
         </button>
+        <button type="button" class="adm-nav-item" data-tab="orders">
+          <span class="adm-nav-icon" aria-hidden="true">🧾</span>
+          <span>Live Orders</span>
+          <span class="adm-nav-badge adm-nav-badge--gold" id="badge-orders">0</span>
+        </button>
         <button type="button" class="adm-nav-item" data-tab="menu">
           <span class="adm-nav-icon" aria-hidden="true">▤</span>
           <span>Menu Dishes</span>
@@ -146,6 +151,11 @@
         <!-- 1. OVERVIEW -->
         <section id="panel-overview" class="adm-panel is-active">
           <div class="adm-kpi-grid">
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Pending Orders</span>
+              <strong id="kpi-orders-new" class="adm-kpi-value">0</strong>
+              <span class="adm-kpi-meta" id="kpi-orders-meta">Today: ₹0 (0 orders)</span>
+            </div>
             <div class="adm-kpi-card">
               <span class="adm-kpi-label">Total Dishes</span>
               <strong id="kpi-total" class="adm-kpi-value">0</strong>
@@ -212,6 +222,16 @@
 
           <div class="adm-card">
             <div class="adm-card-head">
+              <h2>Recent Live Orders</h2>
+              <button type="button" class="adm-btn adm-btn--outline adm-btn--xs" data-goto="orders">View All Orders</button>
+            </div>
+            <div id="overview-orders" class="adm-mini-list">
+              <p class="adm-muted">No orders yet.</p>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <div class="adm-card-head">
               <h2>Recent Enquiries</h2>
               <button type="button" class="adm-btn adm-btn--outline adm-btn--xs" data-goto="enquiries">View All</button>
             </div>
@@ -219,6 +239,51 @@
               <p class="adm-muted">No enquiries yet.</p>
             </div>
           </div>
+        </section>
+
+        <!-- 1B. LIVE ORDERS -->
+        <section id="panel-orders" class="adm-panel">
+          <div class="adm-ord-stats">
+            <div class="adm-ord-stat">
+              <span>New</span>
+              <strong id="ord-stat-new">0</strong>
+            </div>
+            <div class="adm-ord-stat">
+              <span>Preparing</span>
+              <strong id="ord-stat-preparing">0</strong>
+            </div>
+            <div class="adm-ord-stat">
+              <span>Ready</span>
+              <strong id="ord-stat-ready">0</strong>
+            </div>
+            <div class="adm-ord-stat">
+              <span>Today's Orders</span>
+              <strong id="ord-stat-today-count">0</strong>
+            </div>
+            <div class="adm-ord-stat adm-ord-stat--gold">
+              <span>Today's Total</span>
+              <strong id="ord-stat-today-rev">₹0</strong>
+            </div>
+          </div>
+
+          <div class="adm-toolbar adm-toolbar--spread">
+            <div class="adm-chip-group" id="ord-filter-chips">
+              <button type="button" class="adm-chip is-active" data-ord-status="all">All</button>
+              <button type="button" class="adm-chip" data-ord-status="new">New</button>
+              <button type="button" class="adm-chip" data-ord-status="preparing">Preparing</button>
+              <button type="button" class="adm-chip" data-ord-status="ready">Ready</button>
+              <button type="button" class="adm-chip" data-ord-status="completed">Completed</button>
+              <button type="button" class="adm-chip" data-ord-status="cancelled">Cancelled</button>
+            </div>
+            <div class="adm-row-actions">
+              <label class="adm-sound-toggle" title="Play sound alert when a new order arrives">
+                <input type="checkbox" id="ord-sound-toggle" checked />
+                <span>Sound Alert</span>
+              </label>
+              <button type="button" id="refresh-ord-btn" class="adm-btn adm-btn--outline adm-btn--sm">Refresh</button>
+            </div>
+          </div>
+          <div id="orders-container" class="adm-enq-list"></div>
         </section>
 
         <!-- 2. MENU DISHES -->
